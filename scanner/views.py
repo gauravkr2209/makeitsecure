@@ -81,7 +81,7 @@ def report(request, scan_id):
         f"**URL:** {scan.url}",
         f"**Score:** {scan.score}/100 (Grade {scan.grade})",
         f"**Scanned:** {scan.created_at:%Y-%m-%d %H:%M %Z}",
-        f"**Explanations:** {'Gemini AI' if scan.ai_explanations else 'built-in guidance'}",
+        f"**Explanations:** {'AI explanations' if scan.ai_explanations else 'built-in guidance'}",
         "",
         "> Passive checks only. Scan only sites you own or have permission to test.",
         "",
