@@ -1,19 +1,34 @@
 {% extends "scanner/base.html" %}
 {% block title %}MakeItSecure — Scan a website{% endblock %}
 {% block content %}
-<div class="card">
-  <h1 style="margin-top:0">Is your website secure?</h1>
-  <p class="muted">Paste a URL. Six passive checker agents inspect security headers, TLS, cookies, exposed files, DNS and HTTPS — then explain every flaw in plain language with fix steps.</p>
-  {% if error %}<div class="error">{{ error }}</div>{% endif %}
-  <form method="post" action="{% url 'start_scan' %}">
+<section class="hero">
+  <h1>Is your website secure?</h1>
+  <p class="lead">Paste a URL. Six passive checker agents inspect security headers, TLS, cookies, exposed files, DNS and HTTPS — then explain every flaw in plain language, with fix steps.</p>
+  {% if error %}<div class="error" style="background:#fef3f2;color:#b42318">{{ error }}</div>{% endif %}
+  <form method="post" action="{% url 'start_scan' %}" id="scan-form">
     {% csrf_token %}
-    <input type="url" name="url" placeholder="https://example.com" required>
-    <p><button class="btn" type="submit">Scan website</button></p>
+    <div class="scan-form">
+      <input type="url" name="url" placeholder="https://example.com" required aria-label="Website URL">
+      <button class="btn" type="submit" id="scan-btn">Scan website</button>
+    </div>
   </form>
-  <div class="disclaimer"><strong>Passive checks only.</strong> MakeItSecure only reads public responses and public DNS records. It never probes, logs in, or attacks a site. Scan only sites you own or have permission to test.</div>
+  <p class="scan-note">Takes about 10–20 seconds. No login, no install, nothing stored about you.</p>
+</section>
+
+<div class="disclaimer"><strong>Passive checks only.</strong> MakeItSecure only reads public responses and public DNS records. It never probes, logs in, or attacks a site. Scan only sites you own or have permission to test.</div>
+
+<h2 class="section-title">What gets checked</h2>
+<div class="agents">
+  <div class="agent"><h3>Security headers</h3><p>CSP, HSTS, clickjacking and sniffing protections.</p></div>
+  <div class="agent"><h3>TLS certificate</h3><p>Validity, expiry and protocol version.</p></div>
+  <div class="agent"><h3>Cookies</h3><p>Secure, HttpOnly and SameSite flags.</p></div>
+  <div class="agent"><h3>Exposed files</h3><p>Public .env and .git leftovers — checked, never downloaded.</p></div>
+  <div class="agent"><h3>DNS &amp; email</h3><p>SPF, DMARC and mail records.</p></div>
+  <div class="agent"><h3>HTTPS</h3><p>Plain-HTTP redirects and secure upgrades.</p></div>
 </div>
+
 {% if recent_scans %}
-<div class="card">
+<div class="card" style="margin-top:18px">
   <h2 style="margin-top:0">Recent scans</h2>
   <ul class="clean">
     {% for s in recent_scans %}
@@ -22,4 +37,11 @@
   </ul>
 </div>
 {% endif %}
+<script>
+  document.getElementById('scan-form').addEventListener('submit', function () {
+    var b = document.getElementById('scan-btn');
+    b.disabled = true;
+    b.textContent = 'Scanning…';
+  });
+</script>
 {% endblock %}
