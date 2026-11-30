@@ -7,7 +7,7 @@
     <div>
       <div class="score">{{ scan.score }}<span style="font-size:1.25rem;color:#667085">/100</span></div>
       <div class="muted">{{ scan.url }}</div>
-      <div class="muted">Scanned {{ scan.created_at|date:"d M Y, H:i" }} &middot; Explanations: {% if scan.ai_explanations %}<span class="tag">Gemini AI</span>{% else %}<span class="tag">built-in guidance</span>{% endif %}</div>
+      <div class="muted">Scanned {{ scan.created_at|date:"d M Y, H:i" }} &middot; Explanations: {% if scan.ai_explanations %}<span class="tag">AI explanations</span>{% else %}<span class="tag">built-in guidance</span>{% endif %}</div>
     </div>
   </div>
   <p style="margin-bottom:0">
@@ -26,7 +26,7 @@
     <summary><span class="sev sev-{{ f.severity }}">{{ f.severity }}</span> {{ f.title }}</summary>
     <p><strong>Evidence:</strong> {{ f.evidence }}</p>
     {% if f.explanation %}
-    <p><strong>What this means:</strong> {{ f.explanation }} {% if f.explanation_source == "gemini" %}<span class="tag">AI explanation</span>{% else %}<span class="tag">standard guidance</span>{% endif %}</p>
+    <p><strong>What this means:</strong> {{ f.explanation }} {% if f.explanation_source != "template" %}<span class="tag">AI explanation</span>{% else %}<span class="tag">standard guidance</span>{% endif %}</p>
     {% endif %}
     <p><strong>How to fix:</strong> {{ f.fix }}</p>
   </details>
