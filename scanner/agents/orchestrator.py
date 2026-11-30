@@ -125,12 +125,14 @@ def run_scan(raw_url):
     )
     score = max(0, min(100, score))
 
-    # Explanations: Gemini if a key is configured, else built-in templates.
+    # Explanations: Gemini, then Nebius, else built-in templates.
+    # explain_findings returns the provider that actually wrote them,
+    # so the source is stored honestly per finding.
     api_key = getattr(settings, "GEMINI_API_KEY", "") or ""
-    explanations, ai_used = explain_findings(findings, url, api_key)
+    explanations, ai_used, source = explain_findings(findings, url, api_key)
     for f in findings:
         f["explanation"] = explanations.get(f["code"], "")
-        f["explanation_source"] = "gemini" if ai_used else "template"
+        f["explanation_source"] = source
 
     return {
         "url": url,
