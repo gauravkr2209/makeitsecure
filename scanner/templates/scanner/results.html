@@ -1,0 +1,40 @@
+{% extends "scanner/base.html" %}
+{% block title %}Scan results — MakeItSecure{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="score-row">
+    <div class="grade grade-{{ scan.grade }}">{{ scan.grade }}</div>
+    <div>
+      <div class="score">{{ scan.score }}<span style="font-size:1.25rem;color:#667085">/100</span></div>
+      <div class="muted">{{ scan.url }}</div>
+      <div class="muted">Scanned {{ scan.created_at|date:"d M Y, H:i" }} &middot; Explanations: {% if scan.ai_explanations %}<span class="tag">Gemini AI</span>{% else %}<span class="tag">built-in guidance</span>{% endif %}</div>
+    </div>
+  </div>
+  <p style="margin-bottom:0">
+    <span class="sev sev-Critical">Critical {{ counts.Critical }}</span>
+    <span class="sev sev-High">High {{ counts.High }}</span>
+    <span class="sev sev-Medium">Medium {{ counts.Medium }}</span>
+    <span class="sev sev-Low">Low {{ counts.Low }}</span>
+    <span class="sev sev-Info">Info {{ counts.Info }}</span>
+  </p>
+</div>
+{% for sev, items in grouped.items %}
+  {% if items %}
+  <h2>{{ sev }} ({{ items|length }})</h2>
+  {% for f in items %}
+  <details>
+    <summary><span class="sev sev-{{ f.severity }}">{{ f.severity }}</span> {{ f.title }}</summary>
+    <p><strong>Evidence:</strong> {{ f.evidence }}</p>
+    {% if f.explanation %}
+    <p><strong>What this means:</strong> {{ f.explanation }} {% if f.explanation_source == "gemini" %}<span class="tag">AI explanation</span>{% else %}<span class="tag">standard guidance</span>{% endif %}</p>
+    {% endif %}
+    <p><strong>How to fix:</strong> {{ f.fix }}</p>
+  </details>
+  {% endfor %}
+  {% endif %}
+{% endfor %}
+<p>
+  <a class="btn" href="{% url 'report' scan.id %}">Download report (.md)</a>
+  <a class="btn" style="background:#475467" href="/">Scan another site</a>
+</p>
+{% endblock %}

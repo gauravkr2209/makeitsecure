@@ -1,0 +1,25 @@
+{% extends "scanner/base.html" %}
+{% block title %}MakeItSecure — Scan a website{% endblock %}
+{% block content %}
+<div class="card">
+  <h1 style="margin-top:0">Is your website secure?</h1>
+  <p class="muted">Paste a URL. Six passive checker agents inspect security headers, TLS, cookies, exposed files, DNS and HTTPS — then explain every flaw in plain language with fix steps.</p>
+  {% if error %}<div class="error">{{ error }}</div>{% endif %}
+  <form method="post" action="{% url 'start_scan' %}">
+    {% csrf_token %}
+    <input type="url" name="url" placeholder="https://example.com" required>
+    <p><button class="btn" type="submit">Scan website</button></p>
+  </form>
+  <div class="disclaimer"><strong>Passive checks only.</strong> MakeItSecure only reads public responses and public DNS records. It never probes, logs in, or attacks a site. Scan only sites you own or have permission to test.</div>
+</div>
+{% if recent_scans %}
+<div class="card">
+  <h2 style="margin-top:0">Recent scans</h2>
+  <ul class="clean">
+    {% for s in recent_scans %}
+    <li><a href="{% url 'results' s.id %}">{{ s.url }}</a> — <strong>{{ s.score }}/100 ({{ s.grade }})</strong> <span class="muted">{{ s.created_at|date:"d M Y, H:i" }}</span></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endblock %}
