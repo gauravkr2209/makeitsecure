@@ -1,0 +1,19 @@
+# Render blueprint for MakeItSecure (free tier).
+# Deploy from the Render dashboard with "New + > Blueprint" using this repo,
+# or "New + > Web Service" and point it at this repo with the same commands.
+services:
+  - type: web
+    name: makeitsecure
+    env: python
+    plan: free
+    buildCommand: "pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate"
+    # Scans take 10-20s, so the worker timeout is raised well above the default.
+    startCommand: "gunicorn makeitsecure.wsgi:application --bind 0.0.0.0:$PORT --timeout 120 --workers 2"
+    envVars:
+      - key: DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      # GEMINI_API_KEY and NEBIUS_API_KEY are intentionally NOT in this file.
+      # Add them in the Render dashboard (Environment tab) after deploy.
+      # The app works without them on built-in template explanations.
