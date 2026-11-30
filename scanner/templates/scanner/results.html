@@ -13,11 +13,11 @@
         <span class="ring-label">Grade</span>
       </div>
     </div>
-    <div style="flex:1;min-width:220px">
+    <div style="flex:1;min-width:0">
       <div class="score-big">{{ scan.score }}<small>/100</small></div>
       <div class="muted" style="word-break:break-all">{{ scan.url }}</div>
       <div class="muted">Scanned {{ scan.created_at|date:"d M Y, H:i" }}</div>
-      <div class="muted">Explanations: {% if scan.ai_explanations %}<span class="tag tag-green">AI explanations</span>{% else %}<span class="tag">built-in guidance</span>{% endif %}</div>
+      <div class="muted meta-line">Explanations: {% if scan.ai_explanations %}<span class="tag tag-green">AI explanations</span>{% else %}<span class="tag">built-in guidance</span>{% endif %}</div>
       <div class="verdict grade-{{ scan.grade }}">{% if scan.grade == "A" %}Excellent — no significant issues found.{% elif scan.grade == "B" %}Good — a few things worth fixing.{% elif scan.grade == "C" %}Fair — several issues need attention.{% elif scan.grade == "D" %}Weak — important protections are missing.{% else %}At risk — fix the critical issues first.{% endif %}</div>
     </div>
   </div>
@@ -34,7 +34,7 @@
   <h2 class="section-title">{{ sev }} ({{ items|length }})</h2>
   {% for f in items %}
   <details class="finding finding-{{ f.severity }}{% if sev == 'Info' %} finding-compact{% endif %}">
-    <summary><span class="sev sev-{{ f.severity }}">{{ f.severity }}</span> <span>{{ f.title }}</span> <span class="chev">▾</span></summary>
+    <summary><span class="sev sev-{{ f.severity }}">{{ f.severity }}</span> <span class="f-title">{{ f.title }}</span> <span class="chev">▾</span></summary>
     <p><span class="label">Evidence</span><span class="evidence">{{ f.evidence }}</span></p>
     {% if f.explanation %}
     <p><span class="label">What this means</span>{{ f.explanation }} {% if f.explanation_source != "template" %}<span class="tag tag-green">AI explanation</span>{% else %}<span class="tag">standard guidance</span>{% endif %}</p>
