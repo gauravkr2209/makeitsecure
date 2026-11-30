@@ -21,6 +21,14 @@ ALLOWED_HOSTS = [
     if h.strip()
 ]
 
+# Render sets RENDER_EXTERNAL_HOSTNAME to the service's public hostname.
+# Trust it for Host and CSRF checks so the deployed app accepts its own URL.
+_render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if _render_host:
+    if _render_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_render_host)
+    CSRF_TRUSTED_ORIGINS = [f"https://{_render_host}"]
+
 # Optional Gemini key. Empty string = template explanations (no AI calls).
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 
@@ -43,6 +51,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -91,4 +100,5 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
