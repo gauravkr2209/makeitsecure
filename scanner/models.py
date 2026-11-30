@@ -39,7 +39,7 @@ class Finding(models.Model):
     explanation = models.TextField(blank=True, default="")
     explanation_source = models.CharField(
         max_length=16, default="template"
-    )  # "template" or "gemini"
+    )  # "template", "gemini" or "nebius"
 
     class Meta:
         ordering = ["id"]
