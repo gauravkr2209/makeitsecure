@@ -2,9 +2,10 @@
 {% block title %}MakeItSecure — Scan a website{% endblock %}
 {% block content %}
 <section class="hero">
+  <p class="eyebrow">Passive security audit</p>
   <h1>Is your website secure?</h1>
-  <p class="lead">Paste a URL. Six passive checker agents inspect security headers, TLS, cookies, exposed files, DNS and HTTPS — then explain every flaw in plain language, with fix steps.</p>
-  {% if error %}<div class="error" style="background:#fef3f2;color:#b42318">{{ error }}</div>{% endif %}
+  <p class="lead">Paste a URL — six passive agents check your headers, TLS, cookies, exposed files, DNS and HTTPS, and explain every flaw with fix steps.</p>
+  {% if error %}<div class="error">{{ error }}</div>{% endif %}
   <form method="post" action="{% url 'start_scan' %}" id="scan-form">
     {% csrf_token %}
     <div class="scan-form">
@@ -32,7 +33,7 @@
   <h2 style="margin-top:0">Recent scans</h2>
   <ul class="clean">
     {% for s in recent_scans %}
-    <li><a href="{% url 'results' s.id %}">{{ s.url }}</a> — <strong>{{ s.score }}/100 ({{ s.grade }})</strong> <span class="muted">{{ s.created_at|date:"d M Y, H:i" }}</span></li>
+    <li class="scan-row"><a class="scan-url" href="{% url 'results' s.id %}">{{ s.url }}</a><div class="scan-meta"><strong>{{ s.score }}/100 ({{ s.grade }})</strong> &middot; {{ s.created_at|date:"d M Y, H:i" }}</div></li>
     {% endfor %}
   </ul>
 </div>
