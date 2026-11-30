@@ -1,0 +1,97 @@
+"""SecurityHeadersAgent — checks response security headers (passive read only).
+
+Reads the headers of the single GET the orchestrator already made.
+No extra requests.
+"""
+
+from .base import finding
+
+# header name -> (missing severity, title, fix)
+CHECKS = [
+    (
+        "content-security-policy",
+        "High",
+        "Missing Content-Security-Policy header",
+        "Add a Content-Security-Policy header, e.g. "
+        "`default-src 'self'; script-src 'self'; object-src 'none'`. "
+        "Start in report-only mode (Content-Security-Policy-Report-Only) "
+        "to find breakage before enforcing.",
+        "missing-csp",
+    ),
+    (
+        "x-frame-options",
+        "Medium",
+        "Missing X-Frame-Options header",
+        "Send `X-Frame-Options: DENY` (or `SAMEORIGIN` if framing by your "
+        "own pages is required). Modern alternative: "
+        "`Content-Security-Policy: frame-ancestors 'none'`.",
+        "missing-xfo",
+    ),
+    (
+        "x-content-type-options",
+        "Medium",
+        "Missing X-Content-Type-Options header",
+        "Send `X-Content-Type-Options: nosniff` so browsers never "
+        "guess (sniff) a response's content type.",
+        "missing-xcto",
+    ),
+    (
+        "referrer-policy",
+        "Low",
+        "Missing Referrer-Policy header",
+        "Send a Referrer-Policy such as "
+        "`strict-origin-when-cross-origin` to limit what the browser "
+        "leaks in the Referer header.",
+        "missing-referrer-policy",
+    ),
+    (
+        "permissions-policy",
+        "Low",
+        "Missing Permissions-Policy header",
+        "Send a Permissions-Policy disabling browser features the site "
+        "does not use, e.g. `camera=(), microphone=(), geolocation=()`.",
+        "missing-permissions-policy",
+    ),
+]
+
+
+def run(ctx):
+    """ctx: orchestrator context dict (headers from the fetched response)."""
+    findings = []
+    response = ctx.get("response")
+    if response is None:
+        return [
+            finding(
+                "Info",
+                "Security headers not checked — site did not respond",
+                f"Could not fetch {ctx['url']}: {ctx.get('error', 'unknown error')}",
+                "Make the site reachable over HTTP(S) and scan again.",
+                "headers-fetch-failed",
+            )
+        ]
+    headers = {k.lower(): v for k, v in response.headers.items()}
+    for name, severity, title, fix, code in CHECKS:
+        value = headers.get(name)
+        if value:
+            findings.append(
+                finding(
+                    "Info",
+                    f"{name} present",
+                    f"{name}: {value[:200]}",
+                    "Header is set. Keep it and review the value "
+                    "periodically.",
+                    f"ok-{code}",
+                )
+            )
+        else:
+            findings.append(
+                finding(
+                    severity,
+                    title,
+                    f"Response headers do not include {name}. "
+                    f"Final URL: {ctx.get('final_url', ctx['url'])}",
+                    fix,
+                    code,
+                )
+            )
+    return findings

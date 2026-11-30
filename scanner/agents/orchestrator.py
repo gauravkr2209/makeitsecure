@@ -1,0 +1,143 @@
+"""Orchestrator — normalises the URL, fetches it once, runs the 6 agents,
+scores the findings and attaches explanations.
+
+SAFETY: passive only. One GET to the target URL (10s timeout), one HEAD
+per well-known path (in ExposedFilesAgent), one TLS handshake, public DNS
+lookups. No port scans, no brute force, no payload injection, no login
+attempts, no directory fuzzing, no retries that hammer a site.
+"""
+
+from urllib.parse import urlparse
+
+import requests
+from django.conf import settings
+
+from . import (
+    cookies,
+    dns_agent,
+    exposed_files,
+    https_agent,
+    security_headers,
+    tls,
+)
+from .llm import explain_findings
+
+TIMEOUT = 10
+USER_AGENT = "MakeItSecure/0.1 (passive security audit)"
+
+SEVERITY_DEDUCTION = {
+    "Critical": 25,
+    "High": 15,
+    "Medium": 8,
+    "Low": 3,
+    "Info": 0,
+}
+
+AGENTS = [
+    ("Security Headers", security_headers.run),
+    ("TLS", tls.run),
+    ("Cookies", cookies.run),
+    ("Exposed Files", exposed_files.run),
+    ("DNS", dns_agent.run),
+    ("HTTPS", https_agent.run),
+]
+
+
+class ScanError(ValueError):
+    """Raised when the URL is invalid or the site cannot be reached at all."""
+
+
+def normalize_url(raw_url):
+    url = (raw_url or "").strip()
+    if not url:
+        raise ScanError("Please enter a website URL.")
+    if "://" not in url:
+        url = "https://" + url
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https"):
+        raise ScanError("Only http:// and https:// URLs can be scanned.")
+    if not parsed.hostname:
+        raise ScanError("That URL has no hostname — check it and try again.")
+    return url, parsed
+
+
+def grade_for(score):
+    if score >= 90:
+        return "A"
+    if score >= 80:
+        return "B"
+    if score >= 70:
+        return "C"
+    if score >= 60:
+        return "D"
+    return "F"
+
+
+def run_scan(raw_url):
+    """Run all agents against raw_url. Returns a report dict."""
+    url, parsed = normalize_url(raw_url)
+    host = parsed.hostname
+    base_url = f"{parsed.scheme}://{host}"
+    if parsed.port:
+        base_url += f":{parsed.port}"
+
+    # Single fetch shared by the header/cookie agents.
+    response = None
+    fetch_error = None
+    try:
+        response = requests.get(
+            url,
+            timeout=TIMEOUT,
+            allow_redirects=True,
+            headers={"User-Agent": USER_AGENT},
+        )
+    except requests.RequestException as exc:
+        fetch_error = str(exc)
+
+    ctx = {
+        "url": url,
+        "base_url": base_url,
+        "final_url": response.url if response is not None else url,
+        "host": host,
+        "scheme": parsed.scheme,
+        "response": response,
+        "error": fetch_error,
+    }
+
+    findings = []
+    for _name, agent_run in AGENTS:
+        try:
+            findings.extend(agent_run(ctx))
+        except Exception as exc:  # one agent failing must not kill the scan
+            findings.append(
+                {
+                    "severity": "Info",
+                    "title": f"{_name} agent error",
+                    "evidence": f"The {_name} check failed: {exc}",
+                    "fix": "Re-run the scan; if it persists, the check "
+                    "may not support this site.",
+                    "code": "agent-error",
+                }
+            )
+
+    score = 100 - sum(
+        SEVERITY_DEDUCTION.get(f["severity"], 0) for f in findings
+    )
+    score = max(0, min(100, score))
+
+    # Explanations: Gemini if a key is configured, else built-in templates.
+    api_key = getattr(settings, "GEMINI_API_KEY", "") or ""
+    explanations, ai_used = explain_findings(findings, url, api_key)
+    for f in findings:
+        f["explanation"] = explanations.get(f["code"], "")
+        f["explanation_source"] = "gemini" if ai_used else "template"
+
+    return {
+        "url": url,
+        "final_url": ctx["final_url"],
+        "host": host,
+        "score": score,
+        "grade": grade_for(score),
+        "findings": findings,
+        "ai_explanations": ai_used,
+    }
