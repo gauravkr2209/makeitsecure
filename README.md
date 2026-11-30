@@ -15,9 +15,12 @@ every flaw in plain language, with fix steps and a downloadable report.
 - **Findings grouped by severity**, each with evidence, a plain-language
   explanation and concrete fix steps
 - **Scan history** saved in SQLite; **Markdown report download**
-- **Gemini AI explanations** when `GEMINI_API_KEY` is set; otherwise
-  built-in plain-language guidance (labelled honestly in the UI — nothing
-  is ever presented as AI-reviewed when it was not)
+- **AI explanations with a fallback chain** — Gemini first
+  (`GEMINI_API_KEY`), then Nebius Token Factory (`NEBIUS_API_KEY`,
+  default model `deepseek-ai/DeepSeek-V4.1-Flash-1017-fast`, overridable
+  with `NEBIUS_MODEL`), then built-in plain-language guidance. Each
+  explanation is labelled honestly in the UI by which provider wrote it
+  — nothing is ever presented as AI-reviewed when it was not
 
 ## Architecture
 
@@ -55,7 +58,7 @@ via `llm.py`. One agent failing never kills the scan.
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env        # optional: add GEMINI_API_KEY
+cp .env.example .env        # optional: add GEMINI_API_KEY and/or NEBIUS_API_KEY
 python manage.py migrate
 python manage.py runserver
 ```
@@ -72,14 +75,19 @@ Streamlit Cloud does **not** run Django. Free options from GitHub:
 - **Railway / Render** (free tier): connect the GitHub repo, set the
   start command to `gunicorn makeitsecure.wsgi`, add env vars
   (`DJANGO_SECRET_KEY`, `DEBUG=False`,
-  `ALLOWED_HOSTS=<your-domain>`, `GEMINI_API_KEY`).
+  `ALLOWED_HOSTS=<your-domain>`, `GEMINI_API_KEY`, `NEBIUS_API_KEY`).
 
 Production checklist: `DEBUG=False`, a real random `DJANGO_SECRET_KEY`,
 `ALLOWED_HOSTS` set to your domain, and a `GEMINI_API_KEY` from
-[Google AI Studio](https://aistudio.google.com/apikey) (free tier).
+[Google AI Studio](https://aistudio.google.com/apikey) (free tier)
+and/or a `NEBIUS_API_KEY` from Nebius Token Factory.
 
 ## Notes
 
+- **API keys live only in env vars, never in the repo.** Locally they go
+  in `.env` (gitignored); in production they go in the host's env-var
+  settings. `.env.example` lists the variable names with placeholder
+  values only. Never paste a real key into code, docs or a commit.
 - `google-generativeai` is deprecated upstream (Google ended support and
   points to the `google.genai` package). It still works, but the LLM
   layer should migrate to `google-genai` in a follow-up.
