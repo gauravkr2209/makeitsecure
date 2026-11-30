@@ -24,6 +24,13 @@ ALLOWED_HOSTS = [
 # Optional Gemini key. Empty string = template explanations (no AI calls).
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 
+# Optional Nebius Token Factory key + model. Empty key = skipped in the
+# explanation chain. The model defaults to a small fast DeepSeek model.
+NEBIUS_API_KEY = os.environ.get("NEBIUS_API_KEY", "")
+NEBIUS_MODEL = os.environ.get(
+    "NEBIUS_MODEL", "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast"
+)
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
