@@ -5,6 +5,7 @@ class Scan(models.Model):
     """One passive security audit of a URL."""
 
     url = models.URLField(max_length=500)
+    final_url = models.URLField(max_length=500, blank=True, default="")
     score = models.IntegerField()
     grade = models.CharField(max_length=1)
     ai_explanations = models.BooleanField(default=False)
@@ -36,6 +37,7 @@ class Finding(models.Model):
     evidence = models.TextField()
     fix = models.TextField()
     code = models.CharField(max_length=64, blank=True, default="")
+    agent = models.CharField(max_length=32, blank=True, default="")
     explanation = models.TextField(blank=True, default="")
     explanation_source = models.CharField(
         max_length=16, default="template"

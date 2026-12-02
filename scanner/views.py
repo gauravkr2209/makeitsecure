@@ -40,6 +40,7 @@ def start_scan(request):
         )
     scan = Scan.objects.create(
         url=report["url"],
+        final_url=report["final_url"],
         score=report["score"],
         grade=report["grade"],
         ai_explanations=report["ai_explanations"],
@@ -52,6 +53,7 @@ def start_scan(request):
             evidence=f["evidence"],
             fix=f["fix"],
             code=f.get("code", ""),
+            agent=f.get("agent", ""),
             explanation=f.get("explanation", ""),
             explanation_source=f.get("explanation_source", "template"),
         )
@@ -65,10 +67,33 @@ def results(request, scan_id):
     for finding in scan.findings.all():
         grouped.setdefault(finding.severity, []).append(finding)
     counts = {sev: len(grouped[sev]) for sev in SEVERITY_ORDER}
+    # Per-agent summary: issues = non-Info findings per agent.
+    agent_order = [
+        "Security Headers",
+        "TLS",
+        "Cookies",
+        "Exposed Files",
+        "DNS",
+        "HTTPS",
+    ]
+    agent_summary = []
+    for name in agent_order:
+        agent_findings = [f for f in scan.findings.all() if f.agent == name]
+        if not agent_findings:
+            continue
+        issues = sum(1 for f in agent_findings if f.severity != "Info")
+        agent_summary.append(
+            {"name": name, "issues": issues, "total": len(agent_findings)}
+        )
     return render(
         request,
         "scanner/results.html",
-        {"scan": scan, "grouped": grouped, "counts": counts},
+        {
+            "scan": scan,
+            "grouped": grouped,
+            "counts": counts,
+            "agent_summary": agent_summary,
+        },
     )
 
 
@@ -79,6 +104,10 @@ def report(request, scan_id):
         f"# MakeItSecure — Security Audit Report",
         "",
         f"**URL:** {scan.url}",
+    ]
+    if scan.final_url and scan.final_url != scan.url:
+        lines.append(f"**Final URL (after redirects):** {scan.final_url}")
+    lines += [
         f"**Score:** {scan.score}/100 (Grade {scan.grade})",
         f"**Scanned:** {scan.created_at:%Y-%m-%d %H:%M %Z}",
         f"**Explanations:** {'AI explanations' if scan.ai_explanations else 'built-in guidance'}",
