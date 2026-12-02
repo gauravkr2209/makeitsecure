@@ -14,7 +14,12 @@ every flaw in plain language, with fix steps and a downloadable report.
   (Critical −25, High −15, Medium −8, Low −3, Info 0)
 - **Findings grouped by severity**, each with evidence, a plain-language
   explanation and concrete fix steps
+- **Per-agent summary** on the results page — the six agents with their
+  issue counts, so it is clear which check produced what
 - **Scan history** saved in SQLite; **Markdown report download**
+- **LinkedIn-ready preview** — Open Graph + Twitter Card tags and a
+  1200×630 banner (`static/scanner/og-banner.png`), so sharing the link
+  shows a rich card
 - **AI explanations with a fallback chain** — Gemini first
   (`GEMINI_API_KEY`), then Nebius Token Factory (`NEBIUS_API_KEY`,
   default model `deepseek-ai/DeepSeek-V4.1-Flash-1017-fast`, overridable
@@ -39,7 +44,35 @@ imports them, so they can be reused outside Django later.
 
 `orchestrator.py` normalises the URL, makes **one** GET to the target
 (10s timeout), runs all six agents, scores, and attaches explanations
-via `llm.py`. One agent failing never kills the scan.
+via `llm.py`. One agent failing never kills the scan. Agents test the
+URL the visitor actually lands on (after redirects) — the final scheme,
+host and port — and every finding is tagged with the agent that
+produced it.
+
+## Scoring precision rules
+
+The score is only as honest as the deductions behind it:
+
+- **Cookies are grouped by flag, not per cookie.** Three cookies
+  missing Secure is one systemic misconfiguration (−8), not three
+  findings (−24). Maximum cookie deduction is 19 points.
+- **Email auth (SPF/DMARC) does not apply to hosting subdomains.**
+  A `*.vercel.app` / `*.netlify.app` / `*.github.io` site never sends
+  mail from that address, so missing SPF/DMARC is reported as Info,
+  not −16. (A `*.vercel.app` site once lost 16 points for this.)
+- **Exposed-file checks distrust SPA fallbacks.** A 200 for `/.env`
+  whose body looks like the site's own homepage is reported as
+  "could not confirm" (Medium), not Critical — many single-page apps
+  answer 200 with their index page for any unknown path.
+- **No double-counting.** A CSP `frame-ancestors` directive already
+  covers clickjacking, so a missing X-Frame-Options is not flagged
+  then. A plain-HTTP site is flagged once by the TLS agent, not again
+  by the HTTPS agent.
+- **Passing checks get confirmations, not "fix" language.** Every
+  Info finding explains what is good; nothing is ever labelled an
+  issue to resolve when it passed.
+- **Missing-header evidence shows what IS present** — HTTP status plus
+  the list of security headers the response does carry.
 
 ## Honest scope (MVP)
 
