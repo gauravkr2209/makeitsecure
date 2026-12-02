@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="MakeItSecure — a passive multi-agent website security audit. Paste a URL, get flaws with plain-language fixes.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MakeItSecure">
+<meta property="og:title" content="MakeItSecure — Website Vulnerability Scanner">
+<meta property="og:description" content="Paste a website link and get a security score with its flaws and fixes — six passive checks, no login.">
+<meta property="og:url" content="https://makeitsecure.onrender.com/">
+<meta property="og:image" content="https://makeitsecure.onrender.com/static/scanner/og-banner.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MakeItSecure — paste a link, get a security score with flaws and fixes.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MakeItSecure — Website Vulnerability Scanner">
+<meta name="twitter:description" content="Paste a website link and get a security score with its flaws and fixes — six passive checks, no login.">
+<meta name="twitter:image" content="https://makeitsecure.onrender.com/static/scanner/og-banner.png">
 <meta name="theme-color" content="#0e0b1d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%238b7cc7' d='M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z'/%3E%3Cpath fill='%230e0b1d' d='M10.6 15.6 8 13l1.4-1.4 1.2 1.2 3.9-3.9L16 10.3l-5.4 5.3z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -114,6 +127,13 @@
   .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
   .verdict { font-size: 1.03rem; font-weight: 600; margin-top: 5px; }
   .meta-line { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+  /* Per-agent summary strip (results page) */
+  .agent-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 18px 0 0; }
+  .agent-chip { border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: .86rem; background: var(--surface-2); display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .agent-chip .a-name { color: var(--ink-2); font-weight: 600; }
+  .agent-chip .a-count { font-weight: 700; white-space: nowrap; }
+  .agent-chip.ok .a-count { color: var(--green); }
+  .agent-chip.warn .a-count { color: var(--amber); }
   @media (max-width: 640px) {
     .hero { padding: 26px 20px 22px; border-radius: 18px; }
     .hero h1 { font-size: 1.55rem; }
@@ -130,6 +150,7 @@
     .ring-wrap { width: 112px; height: 112px; }
     .scan-form { padding: 6px; gap: 6px; }
     .sev { font-size: .78rem; padding: 4px 9px; }
+    .agent-summary { grid-template-columns: 1fr 1fr; }
     .finding summary { gap: 8px; }
     .actions { flex-direction: column; }
     .actions .btn { width: 100%; text-align: center; }

@@ -9,7 +9,7 @@
   <form method="post" action="{% url 'start_scan' %}" id="scan-form">
     {% csrf_token %}
     <div class="scan-form">
-      <input type="url" name="url" placeholder="https://example.com" required aria-label="Website URL">
+      <input type="text" inputmode="url" name="url" placeholder="https://example.com" required aria-label="Website URL">
       <button class="btn" type="submit" id="scan-btn">Scan website</button>
     </div>
   </form>
