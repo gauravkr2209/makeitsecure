@@ -1,8 +1,15 @@
 """HTTPSAgent — HTTP→HTTPS redirect behaviour and HTTPS availability.
 
-Makes at most two lightweight requests: one GET to the http:// variant
-(no redirect following) and, only if the original URL was http, one HEAD
-to the https:// variant. No payloads, no probing.
+Makes at most one lightweight request: a GET to the http:// variant of
+the scanned site (no redirect following). No payloads, no probing.
+
+Precision rules:
+- The http check uses the site's real base URL (host AND port). Checking
+  plain http://host/ on a site that runs on :8765 tests a port nothing
+  listens on and falsely reports the site unreachable.
+- When the scanned site itself is plain HTTP, the missing-HTTPS problem
+  is already flagged once by the TLS agent (High). This agent then
+  reports Info instead of adding a second Medium for the same cause.
 """
 
 import requests
@@ -17,6 +24,7 @@ def run(ctx):
     findings = []
     host = ctx["host"]
     scheme = ctx["scheme"]
+    base_url = ctx.get("base_url", f"{scheme}://{host}").rstrip("/")
 
     if scheme == "https":
         findings.append(
@@ -29,10 +37,28 @@ def run(ctx):
                 "ok-https-scheme",
             )
         )
+    else:
+        # The TLS agent already flags "Site does not use HTTPS" (High).
+        # Say so once, here, instead of charging a second finding for
+        # the same missing HTTPS.
+        findings.append(
+            finding(
+                "Info",
+                "Site served over plain HTTP",
+                f"Scanned URL uses http://{host} — the missing HTTPS is "
+                "already flagged by the TLS check.",
+                "Serve the site over HTTPS (see the TLS finding).",
+                "http-only-noted",
+            )
+        )
+        return findings
+
     # Check the plain-HTTP variant: does it redirect to HTTPS?
+    # base_url keeps the port, so non-standard ports are tested correctly.
+    http_url = base_url.replace("https://", "http://", 1) + "/"
     try:
         resp = requests.get(
-            f"http://{host}/",
+            http_url,
             timeout=TIMEOUT,
             allow_redirects=False,
             headers={"User-Agent": USER_AGENT},
@@ -45,7 +71,7 @@ def run(ctx):
                 finding(
                     "Info",
                     "HTTP redirects to HTTPS",
-                    f"http://{host}/ returns {resp.status_code} to {location[:200]}.",
+                    f"{http_url} returns {resp.status_code} to {location[:200]}.",
                     "No action needed.",
                     "ok-http-redirect",
                 )
@@ -55,7 +81,7 @@ def run(ctx):
                 finding(
                     "Medium",
                     "HTTP redirects, but not to HTTPS",
-                    f"http://{host}/ returns {resp.status_code} to "
+                    f"{http_url} returns {resp.status_code} to "
                     f"{location[:200] or '(no Location header)'}.",
                     "Redirect plain HTTP to the HTTPS version of the same "
                     "URL (301).",
@@ -67,7 +93,7 @@ def run(ctx):
                 finding(
                     "Medium",
                     "HTTP does not redirect to HTTPS",
-                    f"http://{host}/ returns HTTP {resp.status_code} "
+                    f"{http_url} returns HTTP {resp.status_code} "
                     "without redirecting.",
                     "Add a 301 redirect from http:// to https:// for all "
                     "pages.",
@@ -76,25 +102,14 @@ def run(ctx):
             )
     except requests.RequestException as exc:
         # http:// unreachable while https:// works is actually fine.
-        if scheme == "https":
-            findings.append(
-                finding(
-                    "Info",
-                    "Plain HTTP unreachable (HTTPS works)",
-                    f"http://{host}/ could not be reached: {exc}. "
-                    "This is fine if the site is HTTPS-only.",
-                    "No action needed, unless you need HTTP for legacy clients.",
-                    "http-unreachable-ok",
-                )
+        findings.append(
+            finding(
+                "Info",
+                "Plain HTTP unreachable (HTTPS works)",
+                f"{http_url} could not be reached: {exc}. "
+                "This is fine if the site is HTTPS-only.",
+                "No action needed, unless you need HTTP for legacy clients.",
+                "http-unreachable-ok",
             )
-        else:
-            findings.append(
-                finding(
-                    "High",
-                    "Site unreachable over HTTP and HTTPS was not used",
-                    f"http://{host}/ could not be reached: {exc}",
-                    "Check the site is up and serving HTTP or HTTPS.",
-                    "site-unreachable",
-                )
-            )
+        )
     return findings

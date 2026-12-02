@@ -4,7 +4,7 @@ Reads the headers of the single GET the orchestrator already made.
 No extra requests.
 """
 
-from .base import finding
+from .base import finding, header_context
 
 # header name -> (missing severity, title, fix)
 CHECKS = [
@@ -70,6 +70,8 @@ def run(ctx):
             )
         ]
     headers = {k.lower(): v for k, v in response.headers.items()}
+    context = header_context(response)
+    csp_value = headers.get("content-security-policy", "")
     for name, severity, title, fix, code in CHECKS:
         value = headers.get(name)
         if value:
@@ -83,15 +85,30 @@ def run(ctx):
                     f"ok-{code}",
                 )
             )
-        else:
+            continue
+        # Precision: a CSP frame-ancestors directive already does
+        # X-Frame-Options' job — flagging its absence would double-count
+        # the same clickjacking protection.
+        if name == "x-frame-options" and "frame-ancestors" in csp_value:
             findings.append(
                 finding(
-                    severity,
-                    title,
-                    f"Response headers do not include {name}. "
-                    f"Final URL: {ctx.get('final_url', ctx['url'])}",
-                    fix,
-                    code,
+                    "Info",
+                    "X-Frame-Options not needed — CSP frame-ancestors set",
+                    f"CSP frame-ancestors already blocks framing: "
+                    f"{csp_value[:200]}",
+                    "No action needed. Keep frame-ancestors in the CSP.",
+                    "ok-xfo-covered",
                 )
             )
+            continue
+        findings.append(
+            finding(
+                severity,
+                title,
+                f"Response headers do not include {name}. {context} "
+                f"Final URL: {ctx.get('final_url', ctx['url'])}",
+                fix,
+                code,
+            )
+        )
     return findings

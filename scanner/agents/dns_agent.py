@@ -18,6 +18,41 @@ from .base import finding
 
 PUBLIC_RESOLVERS = ["8.8.8.8", "1.1.1.1"]
 
+# App-hosting platforms: a project hosted on one of these subdomains does
+# not do email from the subdomain — mail authentication (SPF/DMARC) lives
+# on the project's own domain, if it has one. Penalising the subdomain
+# for missing records is a false deduction (a *.vercel.app site once lost
+# 16 points for this).
+HOSTING_SUFFIXES = (
+    "vercel.app",
+    "netlify.app",
+    "github.io",
+    "gitlab.io",
+    "herokuapp.com",
+    "pages.dev",
+    "web.app",
+    "firebaseapp.com",
+    "azurewebsites.net",
+    "onrender.com",
+    "pythonanywhere.com",
+    "repl.co",
+    "glitch.me",
+    "surge.sh",
+    "amplifyapp.com",
+    "s3.amazonaws.com",
+    "cloudfront.net",
+)
+
+
+def is_hosting_subdomain(host):
+    """True when host is a subdomain of a known app-hosting platform
+    (host itself is not the platform domain)."""
+    host = (host or "").lower().rstrip(".")
+    return any(
+        host != suffix and host.endswith("." + suffix)
+        for suffix in HOSTING_SUFFIXES
+    )
+
 
 class DNSUnavailable(Exception):
     """No DNS server could answer at all (environment limit)."""
@@ -171,6 +206,19 @@ def run(ctx):
                 "ok-spf",
             )
         )
+    elif is_hosting_subdomain(host):
+        findings.append(
+            finding(
+                "Info",
+                "SPF record not applicable here",
+                f"{host} is a subdomain of an app-hosting platform, so "
+                "it does not send mail from this address — email "
+                "authentication lives on the project's own domain.",
+                "No action needed. If the project gets its own domain, "
+                "publish an SPF record for it.",
+                "spf-not-applicable",
+            )
+        )
     else:
         findings.append(
             finding(
@@ -195,6 +243,19 @@ def run(ctx):
                 "No action needed. Move the policy to `p=reject` once "
                 "you have monitored reports.",
                 "ok-dmarc",
+            )
+        )
+    elif is_hosting_subdomain(host):
+        findings.append(
+            finding(
+                "Info",
+                "DMARC record not applicable here",
+                f"{host} is a subdomain of an app-hosting platform, so "
+                "it does not send mail from this address — email "
+                "authentication lives on the project's own domain.",
+                "No action needed. If the project gets its own domain, "
+                "publish a DMARC record for it.",
+                "dmarc-not-applicable",
             )
         )
     else:

@@ -20,6 +20,7 @@ import os
 import urllib.request
 
 TEMPLATE_EXPLANATIONS = {
+    # --- real issues (unchanged wording, kept tight) ---
     "missing-csp": (
         "Without a Content-Security-Policy, a single injected script can run "
         "in your visitors' browsers. The policy tells the browser exactly "
@@ -70,15 +71,15 @@ TEMPLATE_EXPLANATIONS = {
         "TLS 1.2 or newer."
     ),
     "cookie-no-secure": (
-        "A cookie without the Secure flag can be sent over plain HTTP, "
-        "where anyone on the network can read it."
+        "Cookies without the Secure flag can be sent over plain HTTP, "
+        "where anyone on the network can read them."
     ),
     "cookie-no-httponly": (
-        "A cookie readable by JavaScript can be stolen if the site ever "
+        "Cookies readable by JavaScript can be stolen if the site ever "
         "has a cross-site scripting flaw."
     ),
     "cookie-no-samesite": (
-        "Without SameSite, the browser may send the cookie along with "
+        "Without SameSite, the browser may send cookies along with "
         "requests from other sites, which enables cross-site request "
         "forgery tricks."
     ),
@@ -89,6 +90,18 @@ TEMPLATE_EXPLANATIONS = {
     "git-exposed": (
         "An exposed .git directory lets anyone download your full source "
         "history, including secrets that were ever committed."
+    ),
+    "env-exposed-unconfirmed": (
+        "The server answered for this path, but the reply looks like the "
+        "site's own main page — many sites return that page for any "
+        "unknown address. It is not certain the file is really exposed, "
+        "so check the address in a browser before acting."
+    ),
+    "git-exposed-unconfirmed": (
+        "The server answered for this path, but the reply looks like the "
+        "site's own main page — many sites return that page for any "
+        "unknown address. It is not certain the directory is really "
+        "exposed, so check the address in a browser before acting."
     ),
     "missing-spf": (
         "Without SPF, anyone can send email that claims to come from your "
@@ -110,6 +123,165 @@ TEMPLATE_EXPLANATIONS = {
     "dns-no-resolve": (
         "If the domain does not resolve, nobody can reach the site by name."
     ),
+    # --- passing checks: confirmations, never "fix" language ---
+    "ok-missing-csp": (
+        "The site sends a Content-Security-Policy, so browsers only allow "
+        "scripts, styles and images from the sources the policy names."
+    ),
+    "ok-missing-xfo": (
+        "The site sends X-Frame-Options, so other sites cannot load its "
+        "pages inside a frame (clickjacking protection)."
+    ),
+    "ok-xfo-covered": (
+        "No X-Frame-Options header is needed here — the "
+        "Content-Security-Policy already blocks framing with "
+        "frame-ancestors."
+    ),
+    "ok-missing-xcto": (
+        "The site sends X-Content-Type-Options: nosniff, so browsers "
+        "never guess a file's type."
+    ),
+    "ok-missing-referrer-policy": (
+        "The site sends a Referrer-Policy, so browsers limit what the "
+        "page URL leaks to other sites."
+    ),
+    "ok-missing-permissions-policy": (
+        "The site sends a Permissions-Policy, so unused browser features "
+        "like camera and microphone stay switched off."
+    ),
+    "ok-hsts": (
+        "HSTS is on, so browsers will only ever use HTTPS for this site."
+    ),
+    "ok-cert-valid": (
+        "The TLS certificate is valid and unexpired, so browsers trust "
+        "the connection."
+    ),
+    "ok-tls-version": (
+        "The server uses a modern TLS version, so the encrypted "
+        "connection meets current standards."
+    ),
+    "ok-no-cookies": (
+        "The site sets no cookies, so there are no cookie flags to get "
+        "wrong."
+    ),
+    "ok-cookie-flags": (
+        "The cookies carry the Secure, HttpOnly and SameSite flags, so "
+        "they are protected in transit, from scripts, and from "
+        "cross-site requests."
+    ),
+    "ok-env-exposed-hidden": (
+        "The .env file is not publicly reachable — good, it stays out of "
+        "the web root."
+    ),
+    "ok-git-exposed-hidden": (
+        "The .git directory is not publicly reachable — good, the source "
+        "history stays private."
+    ),
+    "ok-robots-public": (
+        "robots.txt is meant to be public. It only matters that it does "
+        "not leak private paths."
+    ),
+    "ok-sitemap-public": (
+        "sitemap.xml is meant to be public. It only matters that it does "
+        "not leak private paths."
+    ),
+    "ok-robots-public-hidden": (
+        "No robots.txt is published. Nothing to check here."
+    ),
+    "ok-sitemap-public-hidden": (
+        "No sitemap.xml is published. Nothing to check here."
+    ),
+    "ok-dns-resolves": (
+        "The domain resolves to an IP address, so visitors can reach it "
+        "by name."
+    ),
+    "ok-dns-system-resolver": (
+        "The domain resolves, but direct DNS queries are blocked from "
+        "the scanner's network, so record details could not be read."
+    ),
+    "ok-mx": (
+        "The domain publishes mail servers, so it can receive email."
+    ),
+    "no-mx": (
+        "The domain publishes no mail servers — fine if it never "
+        "receives email."
+    ),
+    "ok-spf": (
+        "An SPF record is published, so receivers can check which "
+        "servers may send mail for this domain."
+    ),
+    "ok-dmarc": (
+        "A DMARC record is published, so receivers know what to do with "
+        "mail that fails the domain's checks."
+    ),
+    "spf-not-applicable": (
+        "Email authentication does not apply here — this is a hosting "
+        "subdomain, and mail for the project would come from its own "
+        "domain, not the hosting platform."
+    ),
+    "dmarc-not-applicable": (
+        "Email authentication does not apply here — this is a hosting "
+        "subdomain, and mail for the project would come from its own "
+        "domain, not the hosting platform."
+    ),
+    "ok-https-scheme": (
+        "The site is served over HTTPS, so traffic between visitors and "
+        "the site is encrypted."
+    ),
+    "ok-http-redirect": (
+        "Plain HTTP requests are redirected to HTTPS, so nobody stays on "
+        "the unencrypted version."
+    ),
+    # --- could not verify: environment limits, not site flaws ---
+    "mx-unverifiable": (
+        "This record could not be checked from the scanner's network — "
+        "that is a limit of this scan, not a flaw in the site."
+    ),
+    "spf-unverifiable": (
+        "This record could not be checked from the scanner's network — "
+        "that is a limit of this scan, not a flaw in the site."
+    ),
+    "dmarc-unverifiable": (
+        "This record could not be checked from the scanner's network — "
+        "that is a limit of this scan, not a flaw in the site."
+    ),
+    "tls-unverifiable": (
+        "The certificate could not be inspected from the scanner's "
+        "network, so its expiry and issuer are unknown — the site itself "
+        "still loaded over HTTPS."
+    ),
+    "cert-parse-failed": (
+        "The certificate was retrieved but its dates could not be read, "
+        "so its expiry is unknown."
+    ),
+    "http-unreachable-ok": (
+        "Plain HTTP does not respond while HTTPS works — fine for an "
+        "HTTPS-only site."
+    ),
+    "http-only-noted": (
+        "The site is served over plain HTTP — the TLS check already "
+        "flags the missing HTTPS once, so this is just a note, not a "
+        "second deduction."
+    ),
+    "site-unreachable": (
+        "The site could not be reached over HTTP and no HTTPS version "
+        "was scanned, so the site may be down."
+    ),
+    "headers-fetch-failed": (
+        "The site did not respond, so its security headers could not be "
+        "checked."
+    ),
+    "cookies-fetch-failed": (
+        "The site did not respond, so its cookies could not be checked."
+    ),
+    "cookie-unparsable": (
+        "One cookie header could not be read, so its flags could not be "
+        "checked."
+    ),
+    "agent-error": (
+        "This check hit an error and could not run — re-run the scan to "
+        "try again."
+    ),
 }
 
 GENERIC_TEMPLATE = (
@@ -117,9 +289,19 @@ GENERIC_TEMPLATE = (
     "resolve it."
 )
 
+GENERIC_TEMPLATE_INFO = "Passed check: {title}."
+
 NEBIUS_API_URL = "https://api.tokenfactory.nebius.com/v1/chat/completions"
 NEBIUS_DEFAULT_MODEL = "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast"
 NEBIUS_TIMEOUT = 30
+
+
+def _generic(severity, title):
+    """Fallback text when no template covers a code. Passing checks get a
+    confirmation, never 'fix' language."""
+    if severity == "Info":
+        return GENERIC_TEMPLATE_INFO.format(title=title)
+    return GENERIC_TEMPLATE.format(severity=severity.lower(), title=title)
 
 
 def _template_explain(findings):
@@ -127,9 +309,7 @@ def _template_explain(findings):
     for f in findings:
         text = TEMPLATE_EXPLANATIONS.get(f["code"])
         if not text:
-            text = GENERIC_TEMPLATE.format(
-                severity=f["severity"].lower(), title=f["title"]
-            )
+            text = _generic(f["severity"], f["title"])
         out[f["code"]] = text
     return out
 
@@ -169,9 +349,7 @@ def _merge_with_templates(findings, parsed):
         else:
             out[f["code"]] = TEMPLATE_EXPLANATIONS.get(
                 f["code"],
-                GENERIC_TEMPLATE.format(
-                    severity=f["severity"].lower(), title=f["title"]
-                ),
+                _generic(f["severity"], f["title"]),
             )
     return out
 

@@ -2,11 +2,75 @@
 
 Passive read of the cookies on the single response the orchestrator fetched.
 No login, no extra requests.
+
+Precision rule: one finding per missing flag TYPE across all cookies, not
+one per cookie per flag. Three unflagged cookies are one systemic
+misconfiguration, not three separate problems — per-cookie findings let
+a site lose 57 points for a single root cause.
 """
 
 from http.cookies import SimpleCookie
 
 from .base import finding
+
+# flag -> (severity, title template, why it matters, fix, code)
+FLAG_CHECKS = [
+    (
+        "Secure",
+        "Medium",
+        "Cookies missing the Secure flag",
+        "Cookies without Secure can be sent over plain HTTP and "
+        "intercepted.",
+        "Set the Secure flag so cookies are only sent over HTTPS.",
+        "cookie-no-secure",
+    ),
+    (
+        "HttpOnly",
+        "Medium",
+        "Cookies missing the HttpOnly flag",
+        "Cookies readable by JavaScript can be stolen if the site ever "
+        "has a cross-site scripting flaw.",
+        "Set the HttpOnly flag so JavaScript cannot read the cookies.",
+        "cookie-no-httponly",
+    ),
+    (
+        "SameSite",
+        "Low",
+        "Cookies missing the SameSite attribute",
+        "Without SameSite, browsers may send cookies along with requests "
+        "from other sites, which enables cross-site request forgery.",
+        "Set `SameSite=Lax` (or Strict for sensitive session cookies).",
+        "cookie-no-samesite",
+    ),
+]
+
+
+def _parse_cookies(raw_cookies):
+    """Return (parsed, unparsable_count). parsed is a list of
+    (name, flags_set, raw_header)."""
+    parsed = []
+    unparsable = 0
+    for raw in raw_cookies:
+        cookie = SimpleCookie()
+        try:
+            cookie.load(raw)
+        except Exception:
+            unparsable += 1
+            continue
+        if not cookie:
+            unparsable += 1
+            continue
+        for name, morsel in cookie.items():
+            flags = set()
+            if morsel.get("secure"):
+                flags.add("Secure")
+            if morsel.get("httponly"):
+                flags.add("HttpOnly")
+            samesite = (morsel.get("samesite") or "").strip().lower()
+            if samesite in ("lax", "strict", "none"):
+                flags.add("SameSite")
+            parsed.append((name, flags, raw))
+    return parsed, unparsable
 
 
 def run(ctx):
@@ -40,76 +104,61 @@ def run(ctx):
                 "ok-no-cookies",
             )
         ]
-    for raw in raw_cookies:
-        cookie = SimpleCookie()
-        try:
-            cookie.load(raw)
-        except Exception:
+
+    parsed, unparsable = _parse_cookies(raw_cookies)
+    if not parsed:
+        findings.append(
+            finding(
+                "Info",
+                "Cookie flags could not be read",
+                f"The response sets {len(raw_cookies)} cookie header(s), "
+                "but none could be parsed, so their flags were not audited.",
+                "Check the Set-Cookie headers manually.",
+                "cookie-unparsable",
+            )
+        )
+        return findings
+
+    # One finding per missing flag type, listing every affected cookie.
+    for flag, severity, title, why, fix, code in FLAG_CHECKS:
+        missing = [name for name, flags, _ in parsed if flag not in flags]
+        if not missing:
             continue
-        for name, morsel in cookie.items():
-            flags = []
-            issues = []
-            if morsel.get("secure"):
-                flags.append("Secure")
-            else:
-                issues.append(
-                    (
-                        "Medium",
-                        f"Cookie '{name}' missing Secure flag",
-                        "Cookie can be sent over plain HTTP and intercepted.",
-                        "Set the Secure flag so the cookie is only sent "
-                        "over HTTPS.",
-                        "cookie-no-secure",
-                    )
-                )
-            if morsel.get("httponly"):
-                flags.append("HttpOnly")
-            else:
-                issues.append(
-                    (
-                        "Medium",
-                        f"Cookie '{name}' missing HttpOnly flag",
-                        "Cookie is readable by JavaScript; an XSS flaw "
-                        "could steal it.",
-                        "Set the HttpOnly flag so JavaScript cannot read "
-                        "the cookie.",
-                        "cookie-no-httponly",
-                    )
-                )
-            samesite = (morsel.get("samesite") or "").strip().lower()
-            if samesite in ("lax", "strict", "none"):
-                flags.append(f"SameSite={samesite}")
-            else:
-                issues.append(
-                    (
-                        "Low",
-                        f"Cookie '{name}' missing SameSite attribute",
-                        "No SameSite attribute; browsers default to Lax, "
-                        "but the behaviour is not explicit.",
-                        "Set `SameSite=Lax` (or Strict for sensitive "
-                        "session cookies).",
-                        "cookie-no-samesite",
-                    )
-                )
-            if not issues:
-                findings.append(
-                    finding(
-                        "Info",
-                        f"Cookie '{name}' flags look good",
-                        f"Flags: {', '.join(flags) or 'none'}.",
-                        "No action needed.",
-                        "ok-cookie-flags",
-                    )
-                )
-            else:
-                for severity, title, evidence, fix, code in issues:
-                    findings.append(
-                        finding(
-                            severity,
-                            title,
-                            f"{evidence} Cookie header: {raw[:200]}",
-                            fix,
-                            code,
-                        )
-                    )
+        sample = next(
+            raw[:200] for name, flags, raw in parsed if flag not in flags
+        )
+        names = ", ".join(f"'{n}'" for n in missing)
+        findings.append(
+            finding(
+                severity,
+                f"{title} ({len(missing)} of {len(parsed)} cookies)",
+                f"{why} Affected: {names}. "
+                f"Example header: {sample}",
+                fix,
+                code,
+            )
+        )
+
+    if not findings:
+        findings.append(
+            finding(
+                "Info",
+                f"All {len(parsed)} cookie(s) have Secure, HttpOnly and "
+                "SameSite flags",
+                "Every cookie set by the response carries all three flags.",
+                "No action needed.",
+                "ok-cookie-flags",
+            )
+        )
+    elif unparsable:
+        findings.append(
+            finding(
+                "Info",
+                f"{unparsable} cookie header(s) could not be parsed",
+                "Some Set-Cookie headers could not be read, so their "
+                "flags were not audited.",
+                "Check the Set-Cookie headers manually.",
+                "cookie-unparsable",
+            )
+        )
     return findings

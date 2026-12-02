@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 
 import requests
 
-from .base import finding
+from .base import finding, header_context
 
 TIMEOUT = 10
 USER_AGENT = "MakeItSecure/0.1 (passive security audit)"
@@ -213,7 +213,8 @@ def run(ctx):
             finding(
                 "Medium",
                 "Missing Strict-Transport-Security (HSTS) header",
-                "Response headers do not include Strict-Transport-Security.",
+                f"Response headers do not include "
+                f"Strict-Transport-Security. {header_context(response)}",
                 "Send `Strict-Transport-Security: max-age=31536000; "
                 "includeSubDomains` over HTTPS.",
                 "missing-hsts",

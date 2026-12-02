@@ -76,10 +76,6 @@ def grade_for(score):
 def run_scan(raw_url):
     """Run all agents against raw_url. Returns a report dict."""
     url, parsed = normalize_url(raw_url)
-    host = parsed.hostname
-    base_url = f"{parsed.scheme}://{host}"
-    if parsed.port:
-        base_url += f":{parsed.port}"
 
     # Single fetch shared by the header/cookie agents.
     response = None
@@ -94,12 +90,27 @@ def run_scan(raw_url):
     except requests.RequestException as exc:
         fetch_error = str(exc)
 
+    # Precision: agents test what the visitor actually lands on, not the
+    # address typed in. A http:// URL that redirects to HTTPS must be
+    # scored as an HTTPS site; a redirect to www. must be checked on www.
+    if response is not None:
+        final_url = response.url
+    else:
+        final_url = url
+    final_parsed = urlparse(final_url)
+    host = final_parsed.hostname or parsed.hostname
+    scheme = final_parsed.scheme or parsed.scheme
+    base_url = f"{scheme}://{host}"
+    if final_parsed.port:
+        base_url += f":{final_parsed.port}"
+
     ctx = {
         "url": url,
+        "input_url": url,
         "base_url": base_url,
-        "final_url": response.url if response is not None else url,
+        "final_url": final_url,
         "host": host,
-        "scheme": parsed.scheme,
+        "scheme": scheme,
         "response": response,
         "error": fetch_error,
     }
@@ -107,9 +118,9 @@ def run_scan(raw_url):
     findings = []
     for _name, agent_run in AGENTS:
         try:
-            findings.extend(agent_run(ctx))
+            agent_findings = agent_run(ctx)
         except Exception as exc:  # one agent failing must not kill the scan
-            findings.append(
+            agent_findings = [
                 {
                     "severity": "Info",
                     "title": f"{_name} agent error",
@@ -118,7 +129,10 @@ def run_scan(raw_url):
                     "may not support this site.",
                     "code": "agent-error",
                 }
-            )
+            ]
+        for f in agent_findings:
+            f["agent"] = _name
+        findings.extend(agent_findings)
 
     score = 100 - sum(
         SEVERITY_DEDUCTION.get(f["severity"], 0) for f in findings
