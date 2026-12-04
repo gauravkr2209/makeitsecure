@@ -30,11 +30,15 @@
           <button class="btn" type="submit" id="scan-btn">Scan website</button>
         </div>
       </form>
+      <div class="scan-loading" id="scan-loading" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="scan-status" aria-live="polite">Checking headers…</span>
+      </div>
       <p class="scan-note">Takes about 10–20 seconds. No login needed to scan — sign up to keep your scan history.</p>
       <div class="trust">
-        <span><b>✓</b> No login needed</span>
-        <span><b>✓</b> Passive only — nothing is probed</span>
-        <span><b>✓</b> Free</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg> No login needed</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg> Passive only — nothing is probed</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg> Free</span>
       </div>
       {% if not user.is_authenticated %}
       <div class="demo-box" style="position:relative;z-index:1">
@@ -44,19 +48,20 @@
       {% endif %}
     </div>
     <div class="hero-visual">
+      <div class="hero-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
       <div class="mock-browser" role="img" aria-label="Sample scan report: MakeItSecure scored 92 out of 100, grade A">
         <div class="mock-bar">
           <span class="mock-dot" style="background:#f87171"></span>
           <span class="mock-dot" style="background:#fbbf24"></span>
-          <span class="mock-dot" style="background:#34d399"></span>
+          <span class="mock-dot" style="background:#00ff9d"></span>
           <span class="mock-url">makeitsecure.onrender.com</span>
         </div>
         <div class="mock-body">
           <div class="mock-score">
             <div class="ring-wrap ring-wrap-sm">
               <svg width="104" height="104" viewBox="0 0 132 132">
-                <circle cx="66" cy="66" r="56" fill="none" stroke="#3a3a52" stroke-width="11"/>
-                <circle cx="66" cy="66" r="56" fill="none" pathLength="100" stroke-dasharray="92 100" stroke-width="11" stroke-linecap="round" stroke="#34d399"/>
+                <circle cx="66" cy="66" r="56" fill="none" stroke="#232838" stroke-width="11"/>
+                <circle cx="66" cy="66" r="56" fill="none" pathLength="100" stroke-dasharray="92 100" stroke-width="11" stroke-linecap="round" stroke="#00ff9d"/>
               </svg>
               <div class="ring-center"><span class="grade-letter grade-A">A</span><span class="ring-label">Grade</span></div>
             </div>
@@ -170,16 +175,33 @@
   <h2 style="margin-top:0">Recent scans</h2>
   <ul class="clean">
     {% for s in recent_scans %}
-    <li class="scan-row"><a class="scan-url" href="{% url 'results' s.id %}">{{ s.url }}</a><div class="scan-meta"><span class="scan-badge grade-{{ s.grade }}">{{ s.score }}/100 · {{ s.grade }}</span> &middot; {{ s.created_at|date:"d M Y, H:i" }}</div></li>
+    <li class="scan-row"><span class="scan-ico grade-{{ s.grade }}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span><a class="scan-url" href="{% url 'results' s.id %}">{{ s.url }}</a><div class="scan-meta"><span class="scan-badge grade-{{ s.grade }}">{{ s.score }}/100 · {{ s.grade }}</span> &middot; {{ s.created_at|date:"d M Y, H:i" }}</div></li>
     {% endfor %}
   </ul>
 </div>
 {% endif %}
 <script>
-  document.getElementById('scan-form').addEventListener('submit', function () {
-    var b = document.getElementById('scan-btn');
-    b.disabled = true;
-    b.textContent = 'Scanning…';
-  });
+  (function () {
+    var form = document.getElementById('scan-form');
+    var btn = document.getElementById('scan-btn');
+    var input = form.querySelector('input[name="url"]');
+    var loading = document.getElementById('scan-loading');
+    var status = document.getElementById('scan-status');
+    var steps = ['Checking headers…', 'Checking TLS…', 'Checking cookies…', 'Checking exposed files…', 'Checking DNS…'];
+    var i = 0, submitted = false;
+    form.addEventListener('submit', function () {
+      if (submitted) return;
+      submitted = true;
+      btn.disabled = true;
+      input.readOnly = true;
+      btn.innerHTML = '<span class="spinner" aria-hidden="true"></span> Scanning…';
+      loading.hidden = false;
+      status.textContent = steps[0];
+      setInterval(function () {
+        i = (i + 1) % steps.length;
+        status.textContent = steps[i];
+      }, 2000);
+    });
+  })();
 </script>
 {% endblock %}

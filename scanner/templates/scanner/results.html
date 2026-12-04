@@ -2,12 +2,12 @@
 {% block title %}Scan results — MakeItSecure{% endblock %}
 {% block meta_robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block content %}
-<div class="card">
+<div class="card score-card">
   <div class="score-row">
     <div class="ring-wrap" role="img" aria-label="Score {{ scan.score }} out of 100, grade {{ scan.grade }}">
       <svg width="132" height="132" viewBox="0 0 132 132">
-        <circle cx="66" cy="66" r="56" fill="none" stroke="#3a3a52" stroke-width="11"/>
-        <circle cx="66" cy="66" r="56" fill="none" pathLength="100" stroke-dasharray="{{ scan.score }} 100" stroke-width="11" stroke-linecap="round" {% if scan.grade == "A" %}stroke="#34d399"{% elif scan.grade == "B" %}stroke="#2dd4bf"{% elif scan.grade == "C" %}stroke="#fbbf24"{% elif scan.grade == "D" %}stroke="#fb923c"{% else %}stroke="#f87171"{% endif %}/>
+        <circle cx="66" cy="66" r="56" fill="none" stroke="#232838" stroke-width="11"/>
+        <circle cx="66" cy="66" r="56" fill="none" pathLength="100" stroke-dasharray="{{ scan.score }} 100" stroke-width="11" stroke-linecap="round" class="ring-score" data-score="{{ scan.score }}" {% if scan.grade == "A" %}stroke="#00ff9d"{% elif scan.grade == "B" %}stroke="#00c4fa"{% elif scan.grade == "C" %}stroke="#fbbf24"{% elif scan.grade == "D" %}stroke="#fb923c"{% else %}stroke="#f87171"{% endif %}/>
       </svg>
       <div class="ring-center">
         <span class="grade-letter grade-{{ scan.grade }}">{{ scan.grade }}</span>
@@ -66,6 +66,11 @@
   </form>
   <p class="muted" style="margin:10px 0 0" id="advisor-source-note"></p>
 </div>
+<script>
+  /* Floating chatbot: this page has a scan, so its questions go to the
+     scan's advisor endpoint (grounded in this scan's findings). */
+  window.MIS_ADVISOR_URL = "{% url 'advisor' scan.id %}";
+</script>
 <script>
 (function () {
   var log = document.getElementById('advisor-log');
@@ -175,6 +180,17 @@
     if (chip) ask(chip.getAttribute('data-q'));
   });
 })();
+</script>
+<script>
+  (function () {
+    var ring = document.querySelector('.ring-score');
+    if (!ring) return;
+    var target = ring.getAttribute('data-score') + ' 100';
+    ring.style.strokeDasharray = '0 100';
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { ring.style.strokeDasharray = target; });
+    });
+  })();
 </script>
 {% for sev, items in grouped.items %}
   {% if items %}
