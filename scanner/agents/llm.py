@@ -395,6 +395,67 @@ def _nebius_explain(findings, url, api_key, model):
     return _merge_with_templates(findings, parsed)
 
 
+def _gemini_text(prompt):
+    """Return free text from Gemini, or raise on any failure."""
+    import google.generativeai as genai
+
+    genai.configure(api_key=os.environ.get("GEMINI_API_KEY", ""))
+    model = genai.GenerativeModel("gemini-3.8-flash")
+    resp = model.generate_content(prompt)
+    return (resp.text or "").strip()
+
+
+def _nebius_text(prompt, model):
+    """Return free text from Nebius chat completions, or raise."""
+    body = json.dumps(
+        {
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+        }
+    ).encode("utf-8")
+    request = urllib.request.Request(
+        NEBIUS_API_URL,
+        data=body,
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {os.environ.get('NEBIUS_API_KEY', '')}",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=NEBIUS_TIMEOUT) as response:
+        data = json.load(response)
+    return (data["choices"][0]["message"]["content"] or "").strip()
+
+
+def generate_text(prompt):
+    """Return (text, source) for a free-text prompt, or (None, "template").
+
+    Same provider chain as explain_findings — Gemini first, then Nebius —
+    and the same honesty rule: anything that is not written by a live
+    model is labelled "template" by the caller. Never raises: any
+    provider failure means "no live model", not an error for the user.
+    Keys are read from the environment only; nothing is logged.
+    """
+    gemini_key = os.environ.get("GEMINI_API_KEY", "")
+    if gemini_key:
+        try:
+            text = _gemini_text(prompt)
+            if text:
+                return text, "gemini"
+        except Exception:
+            pass
+    nebius_key = os.environ.get("NEBIUS_API_KEY", "")
+    if nebius_key:
+        model = os.environ.get("NEBIUS_MODEL", "") or NEBIUS_DEFAULT_MODEL
+        try:
+            text = _nebius_text(prompt, model)
+            if text:
+                return text, "nebius"
+        except Exception:
+            pass
+    return None, "template"
+
+
 def explain_findings(findings, url, api_key):
     """Return (explanations_by_code, ai_used, source).
 
