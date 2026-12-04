@@ -305,8 +305,13 @@
     .hero { padding: 26px 20px 22px; border-radius: 18px; }
     .hero h1 { font-size: 2.2rem; }
     .hero p.lead { font-size: .98rem; margin-bottom: 18px; }
-    .agents { grid-template-columns: 1fr; }
-    .agent { padding: 14px; }
+    /* Mobile rows: 2 agent cards per row, 3 steps in one row — less scrolling. */
+    .agents { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .agent { padding: 12px; min-width: 0; }
+    .agent-icon { width: 32px; height: 32px; border-radius: 10px; margin-bottom: 8px; }
+    .agent-icon svg { width: 18px; height: 18px; }
+    .agent h3 { font-size: .88rem; overflow-wrap: break-word; }
+    .agent p { font-size: .8rem; line-height: 1.45; overflow-wrap: break-word; }
     .scan-form { flex-direction: column; }
     .scan-form .btn { width: 100%; }
     .logo span.tag { display: none; }
@@ -324,8 +329,14 @@
     .hero-grid { grid-template-columns: 1fr; gap: 22px; }
     .mock-browser { transform: none; }
     .ring-wrap-sm { width: 92px; height: 92px; }
-    .steps { grid-template-columns: 1fr; }
-    .step-arrow { transform: rotate(90deg); justify-self: center; }
+    .steps { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .step { padding: 14px 8px 12px; min-width: 0; }
+    .step-icon { width: 40px; height: 40px; border-radius: 12px; margin-bottom: 8px; }
+    .step-icon svg { width: 20px; height: 20px; }
+    .step-num { font-size: .66rem; }
+    .step h3 { font-size: .85rem; line-height: 1.25; overflow-wrap: break-word; }
+    .step p { font-size: .78rem; line-height: 1.45; }
+    .step-arrow { display: none; }
     .trust span { font-size: .8rem; }
     .advisor-form { flex-direction: column; }
     .advisor-form .btn { width: 100%; }
@@ -357,6 +368,15 @@
     .score-row { gap: 14px; }
     .ring-wrap { width: 100px; height: 100px; }
     .ring-wrap-sm { width: 84px; height: 84px; }
+    /* ≤480px: steps are only ~104–127px wide — the description would run
+       to 6+ lines, so hide it; step number + icon + title carry the flow.
+       (Descriptions still show at 481–768px, where cards are wider.) */
+    .step { padding: 12px 6px 10px; }
+    .step-icon { width: 36px; height: 36px; }
+    .step-icon svg { width: 18px; height: 18px; }
+    .step h3 { font-size: .8rem; }
+    .step p { display: none; }
+    .agent { padding: 10px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .hero, .hero-badge { animation: none; }
