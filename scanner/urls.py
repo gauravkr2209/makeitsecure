@@ -18,4 +18,9 @@ urlpatterns = [
     path("logout/", views.logout_view, name="logout"),
     path("demo-login/", views.demo_login, name="demo_login"),
     path("dashboard/", views.dashboard, name="dashboard"),
+    path(
+        "dashboard/scans/<int:scan_id>/delete/",
+        views.delete_scan,
+        name="delete_scan",
+    ),
 ]

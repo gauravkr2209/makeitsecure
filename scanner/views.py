@@ -277,6 +277,25 @@ def dashboard(request):
     )
 
 
+@login_required
+@require_POST
+def delete_scan(request, scan_id):
+    """Delete one of your own scans (POST only, CSRF-protected).
+
+    Only the scan's owner can delete it: another user's scan, or an
+    anonymous scan (user is None), returns 403. Findings cascade-delete
+    with the scan (Finding.scan is CASCADE). After deleting, go back to
+    the dashboard with a confirmation message.
+    """
+    scan = get_object_or_404(Scan, id=scan_id)
+    if scan.user_id != request.user.id:
+        return HttpResponse(status=403)
+    url = scan.url
+    scan.delete()
+    messages.success(request, f"Deleted the scan of {url}.")
+    return redirect("dashboard")
+
+
 # --- Technical SEO (v8): robots.txt + sitemap.xml. ---
 # Results (/results/<id>/), reports, the dashboard and the admin are
 # per-scan / per-user pages with no search value — and scan URLs are
