@@ -1,5 +1,6 @@
 {% extends "scanner/base.html" %}
 {% block title %}Scan results — MakeItSecure{% endblock %}
+{% block meta_robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block content %}
 <div class="card">
   <div class="score-row">
@@ -42,6 +43,139 @@
   </div>
   {% endif %}
 </div>
+<div class="card advisor" id="advisor">
+  <h2 style="margin-top:0">AI security advisor</h2>
+  <p class="muted" style="margin-top:-6px">Ask about this scan — every answer comes only from your results. Nothing here is invented, and your questions are not stored.</p>
+  <div id="advisor-plan">
+    <button class="btn" type="button" id="advisor-plan-btn">Get your security action plan</button>
+    <p class="muted" style="margin:10px 0 0" id="advisor-plan-note">A prioritised list of what to fix first, built from this scan's findings.</p>
+    <div id="advisor-plan-result" hidden></div>
+  </div>
+  <div class="chat-log" id="advisor-log" aria-live="polite">
+    <div class="msg msg-bot">Hi — I checked this scan of {{ scan.url }}: {{ scan.score }}/100 (grade {{ scan.grade }}).{% if advisor_top %} Start with {{ advisor_top.title }} ({{ advisor_top.severity }}).{% else %} Nothing to fix — every check passed.{% endif %} Ask me anything about these results.</div>
+  </div>
+  <div class="chips" id="advisor-chips">
+    <button type="button" class="chip" data-q="What should I fix first?">What should I fix first?</button>
+    {% if advisor_top %}<button type="button" class="chip" data-q="What does {{ advisor_top.title }} mean?">What does “{{ advisor_top.title }}” mean?</button>{% endif %}
+    <button type="button" class="chip" data-q="What is already good?">What is already good?</button>
+  </div>
+  <form id="advisor-form" class="advisor-form" autocomplete="off">
+    {% csrf_token %}
+    <input type="text" id="advisor-input" name="question" placeholder="Ask about your results…" maxlength="500" aria-label="Ask the AI advisor a question">
+    <button class="btn" type="submit" id="advisor-send">Ask</button>
+  </form>
+  <p class="muted" style="margin:10px 0 0" id="advisor-source-note"></p>
+</div>
+<script>
+(function () {
+  var log = document.getElementById('advisor-log');
+  var planBtn = document.getElementById('advisor-plan-btn');
+  var planResult = document.getElementById('advisor-plan-result');
+  var planNote = document.getElementById('advisor-plan-note');
+  var form = document.getElementById('advisor-form');
+  var input = document.getElementById('advisor-input');
+  var sendBtn = document.getElementById('advisor-send');
+  var sourceNote = document.getElementById('advisor-source-note');
+  var advisorUrl = "{% url 'advisor' scan.id %}";
+  function csrf() {
+    var m = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  function addMsg(text, who) {
+    var d = document.createElement('div');
+    d.className = 'msg msg-' + who;
+    d.textContent = text;
+    log.appendChild(d);
+    log.scrollTop = log.scrollHeight;
+  }
+  function post(body) {
+    return fetch(advisorUrl, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      return r.json().then(function (j) {
+        if (!r.ok) throw new Error(j.error || 'Something went wrong.');
+        return j;
+      });
+    });
+  }
+  function sourceLabel(source) {
+    if (source === 'gemini' || source === 'nebius') return 'AI-written (' + source + ') — checked against your scan.';
+    if (source === 'template') return 'Built-in guidance from your scan results (no live AI model responded).';
+    return 'Answered from your scan results.';
+  }
+  planBtn.addEventListener('click', function () {
+    planBtn.disabled = true;
+    planBtn.textContent = 'Building your plan…';
+    post({action: 'plan'}).then(function (j) {
+      planResult.hidden = false;
+      planResult.textContent = '';
+      var overview = document.createElement('p');
+      overview.textContent = j.brief;
+      planResult.appendChild(overview);
+      j.plan.phases.forEach(function (phase) {
+        var h = document.createElement('h3');
+        h.className = 'plan-phase';
+        h.textContent = phase.title;
+        planResult.appendChild(h);
+        phase.steps.forEach(function (s) {
+          var box = document.createElement('div');
+          box.className = 'plan-step';
+          var t = document.createElement('div');
+          t.className = 'ps-title';
+          t.textContent = s.n + '. ' + s.title + ' (' + s.severity + ')';
+          box.appendChild(t);
+          var why = document.createElement('p');
+          why.textContent = s.why;
+          box.appendChild(why);
+          var fix = document.createElement('p');
+          fix.textContent = 'How to fix: ' + s.fix;
+          box.appendChild(fix);
+          var eff = document.createElement('p');
+          eff.className = 'ps-effort';
+          eff.textContent = s.effort;
+          box.appendChild(eff);
+          planResult.appendChild(box);
+        });
+      });
+      if (j.plan.already_good.length) {
+        var good = document.createElement('p');
+        good.className = 'plan-good';
+        good.textContent = 'Already good: ' + j.plan.already_good.map(function (g) { return g.title; }).join('; ') + '.';
+        planResult.appendChild(good);
+      }
+      planNote.textContent = 'Plan for ' + j.url + ' — ' + j.score + '/100 (grade ' + j.grade + ').';
+      sourceNote.textContent = sourceLabel(j.brief_source);
+      planBtn.textContent = 'Plan ready ✓';
+    }).catch(function (err) {
+      planBtn.disabled = false;
+      planBtn.textContent = 'Get your security action plan';
+      addMsg('Sorry — ' + err.message + ' Please try again.', 'bot');
+    });
+  });
+  function ask(question) {
+    if (!question) return;
+    addMsg(question, 'user');
+    input.value = '';
+    sendBtn.disabled = true;
+    post({action: 'ask', question: question}).then(function (j) {
+      addMsg(j.answer, 'bot');
+      sourceNote.textContent = sourceLabel(j.source);
+    }).catch(function (err) {
+      addMsg('Sorry — ' + err.message + ' Please try again.', 'bot');
+    }).finally(function () { sendBtn.disabled = false; });
+  }
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    ask(input.value.trim());
+  });
+  document.getElementById('advisor-chips').addEventListener('click', function (e) {
+    var chip = e.target.closest('[data-q]');
+    if (chip) ask(chip.getAttribute('data-q'));
+  });
+})();
+</script>
 {% for sev, items in grouped.items %}
   {% if items %}
   <h2 class="section-title">{{ sev }} ({{ items|length }})</h2>

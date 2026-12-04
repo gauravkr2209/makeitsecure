@@ -1,5 +1,20 @@
 {% extends "scanner/base.html" %}
-{% block title %}MakeItSecure — Scan a website{% endblock %}
+{% block title %}MakeItSecure — Free Website Security Scanner{% endblock %}
+{% block extra_head %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "MakeItSecure",
+  "url": "https://makeitsecure.onrender.com/",
+  "applicationCategory": "SecurityApplication",
+  "operatingSystem": "Web browser",
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+  "description": "Free passive website security scanner. Paste a URL and get a security score out of 100 — security headers, TLS certificate, cookies, exposed files, DNS and HTTPS checked, with plain-language fixes.",
+  "featureList": "Security headers check, TLS certificate check, cookie flags check, exposed files check, DNS and email authentication check, HTTPS redirect check, downloadable PDF report"
+}
+</script>
+{% endblock %}
 {% block content %}
 <section class="hero">
   <div class="hero-grid">
@@ -59,7 +74,7 @@
           </div>
           <div class="mock-finding">
             <span class="sev sev-Medium">Medium</span>
-            <span>Cookies missing the HttpOnly flag — 1 of 1 cookies. Fix: add <b>HttpOnly</b> when setting the cookie.</span>
+            <span>Cookies missing the HttpOnly flag — 'csrftoken' (1 of 1 cookies). Fix: set <b>CSRF_COOKIE_HTTPONLY = True</b> in Django settings.</span>
           </div>
         </div>
       </div>
@@ -137,8 +152,8 @@
   <div class="sample-row">
     <span class="sev sev-Medium">Medium</span>
     <div>
-      <div class="sr-title">Cookies missing the HttpOnly flag</div>
-      <div class="sr-text"><b>Evidence:</b> 1 of 1 cookies set without HttpOnly. <b>Fix:</b> add the HttpOnly flag when setting the cookie.</div>
+      <div class="sr-title">Cookies missing the HttpOnly flag — 'csrftoken'</div>
+      <div class="sr-text"><b>Evidence:</b> 1 of 1 cookies set without HttpOnly. <b>Fix:</b> set CSRF_COOKIE_HTTPONLY = True in Django settings.</div>
     </div>
   </div>
   <div class="sample-row">

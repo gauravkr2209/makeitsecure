@@ -3,20 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="MakeItSecure — a passive multi-agent website security audit. Paste a URL, get flaws with plain-language fixes. Scanning needs no login; accounts save your scan history.">
+<meta name="description" content="MakeItSecure is a free website security scanner. Paste a URL and get a security score out of 100 — security headers, TLS certificate, cookies, exposed files, DNS and HTTPS checked, with plain-language fixes. No login needed.">
+{% block meta_robots %}<meta name="robots" content="index, follow">{% endblock %}
+<link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{% block canonical_path %}/{% endblock %}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MakeItSecure">
-<meta property="og:title" content="MakeItSecure — Website Vulnerability Scanner">
+<meta property="og:title" content="MakeItSecure — Free Website Security Scanner">
 <meta property="og:description" content="Paste a website link and get a security score with its flaws and fixes — six passive checks, optional login, one-click demo.">
-<meta property="og:url" content="https://makeitsecure.onrender.com/">
+<meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
 <meta property="og:image" content="https://makeitsecure.onrender.com/static/scanner/og-banner.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="MakeItSecure — paste a link, get a security score with flaws and fixes.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="MakeItSecure — Website Vulnerability Scanner">
+<meta name="twitter:title" content="MakeItSecure — Free Website Security Scanner">
 <meta name="twitter:description" content="Paste a website link and get a security score with its flaws and fixes — six passive checks, optional login, one-click demo.">
 <meta name="twitter:image" content="https://makeitsecure.onrender.com/static/scanner/og-banner.png">
+{% block extra_head %}{% endblock %}
 <meta name="theme-color" content="#0e0b1d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%238b7cc7' d='M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z'/%3E%3Cpath fill='%230e0b1d' d='M10.6 15.6 8 13l1.4-1.4 1.2 1.2 3.9-3.9L16 10.3l-5.4 5.3z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -235,6 +238,28 @@
     .steps { grid-template-columns: 1fr; }
     .step-arrow { transform: rotate(90deg); justify-self: center; }
     .trust span { font-size: .8rem; }
+  }
+  /* AI advisor (results page) */
+  .chat-log { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin: 16px 0 12px; padding: 4px 2px; }
+  .msg { max-width: 88%; padding: 10px 14px; border-radius: 14px; font-size: .93rem; line-height: 1.55; overflow-wrap: break-word; }
+  .msg-bot { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); border-bottom-left-radius: 4px; }
+  .msg-user { align-self: flex-end; background: linear-gradient(135deg, var(--accent), var(--accent-light)); color: #fff; border-bottom-right-radius: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+  .chip { background: var(--surface-2); color: var(--pale); border: 1px solid var(--accent); border-radius: 999px; padding: 7px 13px; font-size: .86rem; font-weight: 600; cursor: pointer; }
+  .chip:hover { background: var(--surface); color: #fff; }
+  .advisor-form { display: flex; gap: 8px; }
+  .advisor-form input { flex: 1; min-width: 0; }
+  .advisor-form .btn { flex: none; }
+  .plan-phase { margin: 18px 0 8px; font-size: 1rem; color: #fff; }
+  .plan-step { border: 1px solid var(--line); border-left: 4px solid var(--accent-light); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: var(--surface-2); }
+  .plan-step .ps-title { font-weight: 700; color: #fff; }
+  .plan-step p { margin: 6px 0 0; font-size: .92rem; color: var(--ink-2); }
+  .plan-step .ps-effort { color: var(--muted); font-size: .85rem; }
+  .plan-good { color: var(--green); font-size: .92rem; }
+  @media (max-width: 640px) {
+    .advisor-form { flex-direction: column; }
+    .advisor-form .btn { width: 100%; }
+    .msg { max-width: 100%; }
   }
 </style>
 </head>
