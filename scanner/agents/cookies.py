@@ -6,7 +6,8 @@ No login, no extra requests.
 Precision rule: one finding per missing flag TYPE across all cookies, not
 one per cookie per flag. Three unflagged cookies are one systemic
 misconfiguration, not three separate problems — per-cookie findings let
-a site lose 57 points for a single root cause.
+a site lose 57 points for a single root cause. The orchestrator further
+caps the whole Cookies category at 12 points (v4).
 """
 
 from http.cookies import SimpleCookie

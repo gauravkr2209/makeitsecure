@@ -1,6 +1,12 @@
 """Orchestrator — normalises the URL, fetches it once, runs the 6 agents,
 scores the findings and attaches explanations.
 
+Scoring (v4): each finding deducts by severity (Critical 25, High 15,
+Medium 8, Low 3, Info 0), but the non-Critical deduction of each agent
+category is capped (Security Headers 15, Cookies 12, DNS 15, TLS 15,
+HTTPS 8, Exposed Files uncapped). Critical findings always count in
+full. See calculate_score() for the reasoning.
+
 SAFETY: passive only. One GET to the target URL (10s timeout), one HEAD
 per well-known path (in ExposedFilesAgent), one TLS handshake, public DNS
 lookups. No port scans, no brute force, no payload injection, no login
@@ -32,6 +38,65 @@ SEVERITY_DEDUCTION = {
     "Low": 3,
     "Info": 0,
 }
+
+# v4 precision: deductions are capped per agent category.
+#
+# Why: five missing headers are one systemic misconfiguration — the
+# server simply does not set security headers — not five separate
+# vulnerabilities. Charging each one in full let a normal, well-built
+# site lose 37 points for headers alone (Mist Gardens scored 63 D for
+# missing CSP + X-Frame-Options + X-Content-Type-Options + Referrer +
+# Permissions, while its TLS, HTTPS, cookies and exposed-file checks
+# were all clean). The cap charges the root cause once, at the weight
+# of its single most serious miss.
+#
+# Critical findings bypass the cap entirely: an exposed .env file,
+# an expired certificate, or any other Critical is always charged in
+# full, however clean the rest of the site is. Exposed Files has no
+# cap for the same reason.
+CATEGORY_CAPS = {
+    "Security Headers": 15,
+    "Cookies": 12,
+    "DNS": 15,
+    "TLS": 15,
+    "HTTPS": 8,
+    "Exposed Files": 100,
+}
+
+
+def calculate_score(findings):
+    """Score 0-100 with per-category caps.
+
+    Returns (score, breakdown) where breakdown maps each agent name to
+    {"uncapped": int, "deducted": int, "cap": int, "critical": int}.
+    """
+    by_agent = {}
+    for f in findings:
+        by_agent.setdefault(f.get("agent", ""), []).append(f)
+    total_deduction = 0
+    breakdown = {}
+    for agent, agent_findings in by_agent.items():
+        cap = CATEGORY_CAPS.get(agent, 100)
+        critical = sum(
+            SEVERITY_DEDUCTION.get(f["severity"], 0)
+            for f in agent_findings
+            if f["severity"] == "Critical"
+        )
+        non_critical = sum(
+            SEVERITY_DEDUCTION.get(f["severity"], 0)
+            for f in agent_findings
+            if f["severity"] != "Critical"
+        )
+        capped = min(non_critical, cap)
+        breakdown[agent] = {
+            "uncapped": non_critical + critical,
+            "deducted": capped + critical,
+            "cap": cap,
+            "critical": critical,
+        }
+        total_deduction += capped + critical
+    score = max(0, min(100, 100 - total_deduction))
+    return score, breakdown
 
 AGENTS = [
     ("Security Headers", security_headers.run),
@@ -134,10 +199,7 @@ def run_scan(raw_url):
             f["agent"] = _name
         findings.extend(agent_findings)
 
-    score = 100 - sum(
-        SEVERITY_DEDUCTION.get(f["severity"], 0) for f in findings
-    )
-    score = max(0, min(100, score))
+    score, score_breakdown = calculate_score(findings)
 
     # Explanations: Gemini, then Nebius, else built-in templates.
     # explain_findings returns the provider that actually wrote them,
@@ -156,4 +218,5 @@ def run_scan(raw_url):
         "grade": grade_for(score),
         "findings": findings,
         "ai_explanations": ai_used,
+        "score_breakdown": score_breakdown,
     }

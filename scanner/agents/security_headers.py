@@ -7,6 +7,15 @@ No extra requests.
 from .base import finding, header_context
 
 # header name -> (missing severity, title, fix)
+#
+# v4 precision: X-Frame-Options and X-Content-Type-Options are Low, not
+# Medium. On their own they are defence-in-depth: a missing XFO only
+# matters if the site has sensitive actions that can be framed, and a
+# missing nosniff only matters if the site serves user-controlled
+# content with a sniffable type. CSP (High) remains the heavyweight
+# header miss. The per-category cap in the orchestrator is what stops
+# five header misses stacking to -37; the severities below keep the
+# individual findings honest.
 CHECKS = [
     (
         "content-security-policy",
@@ -20,7 +29,7 @@ CHECKS = [
     ),
     (
         "x-frame-options",
-        "Medium",
+        "Low",
         "Missing X-Frame-Options header",
         "Send `X-Frame-Options: DENY` (or `SAMEORIGIN` if framing by your "
         "own pages is required). Modern alternative: "
@@ -29,7 +38,7 @@ CHECKS = [
     ),
     (
         "x-content-type-options",
-        "Medium",
+        "Low",
         "Missing X-Content-Type-Options header",
         "Send `X-Content-Type-Options: nosniff` so browsers never "
         "guess (sniff) a response's content type.",
