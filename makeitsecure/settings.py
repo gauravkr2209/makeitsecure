@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -14,6 +15,18 @@ SECRET_KEY = os.environ.get(
 
 # Local dev defaults to True; set DEBUG=False in production (.env).
 DEBUG = os.environ.get("DEBUG", "True") == "True"
+
+# Safety net: the fallback key above is public (it ships in the repo),
+# so running with DEBUG off and no real key would sign every session
+# and CSRF token with a key anyone can read. Fail loudly instead of
+# silently running insecurely. Local dev (DEBUG=True) is unaffected,
+# and Render always sets DJANGO_SECRET_KEY (render.yaml generates it).
+if not DEBUG and SECRET_KEY == "django-insecure-dev-only-change-me":
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET_KEY is not set. Set a random secret key in the "
+        "environment (Render: Environment tab) before running with "
+        "DEBUG=False."
+    )
 
 ALLOWED_HOSTS = [
     h.strip()
