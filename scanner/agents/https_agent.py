@@ -14,10 +14,18 @@ Precision rules:
 
 import requests
 
+from urllib.parse import urlparse
+
 from .base import finding
 
 TIMEOUT = 10
 USER_AGENT = "MakeItSecure/0.1 (passive security audit)"
+
+# Redirect statuses treated as a real redirect. 303 ("See Other") is a
+# legitimate redirect — Streamlit, for example, answers plain HTTP with
+# 303 to its HTTPS auth/app host. Ignoring it falsely reported "does not
+# redirect to HTTPS" for sites that do redirect.
+REDIRECT_STATUSES = (301, 302, 303, 307, 308)
 
 
 def run(ctx):
@@ -64,19 +72,21 @@ def run(ctx):
             headers={"User-Agent": USER_AGENT},
         )
         location = resp.headers.get("Location", "")
-        if resp.status_code in (301, 302, 307, 308) and location.startswith(
+        target_host = urlparse(location).hostname or "(no host)"
+        if resp.status_code in REDIRECT_STATUSES and location.startswith(
             "https://"
         ):
             findings.append(
                 finding(
                     "Info",
                     "HTTP redirects to HTTPS",
-                    f"{http_url} returns {resp.status_code} to {location[:200]}.",
+                    f"{http_url} returns {resp.status_code} to "
+                    f"{location[:200]} (target host: {target_host}).",
                     "No action needed.",
                     "ok-http-redirect",
                 )
             )
-        elif resp.status_code in (301, 302, 307, 308):
+        elif resp.status_code in REDIRECT_STATUSES:
             findings.append(
                 finding(
                     "Medium",

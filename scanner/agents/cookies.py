@@ -48,7 +48,10 @@ FLAG_CHECKS = [
 
 def _parse_cookies(raw_cookies):
     """Return (parsed, unparsable_count). parsed is a list of
-    (name, flags_set, raw_header)."""
+    (name, flags_set). Raw Set-Cookie values are deliberately NOT kept:
+    they can contain live session/CSRF tokens, and findings are shown on
+    public, unauthenticated results pages — only the cookie name and the
+    flags it carries are ever reported."""
     parsed = []
     unparsable = 0
     for raw in raw_cookies:
@@ -70,7 +73,7 @@ def _parse_cookies(raw_cookies):
             samesite = (morsel.get("samesite") or "").strip().lower()
             if samesite in ("lax", "strict", "none"):
                 flags.add("SameSite")
-            parsed.append((name, flags, raw))
+            parsed.append((name, flags))
     return parsed, unparsable
 
 
@@ -120,21 +123,39 @@ def run(ctx):
         )
         return findings
 
-    # One finding per missing flag type, listing every affected cookie.
+    # One finding per missing flag type, naming every affected cookie and
+    # the flags it DOES carry — never a raw header value.
     for flag, severity, title, why, fix, code in FLAG_CHECKS:
-        missing = [name for name, flags, _ in parsed if flag not in flags]
+        missing = [(name, flags) for name, flags in parsed if flag not in flags]
         if not missing:
             continue
-        sample = next(
-            raw[:200] for name, flags, raw in parsed if flag not in flags
+        if len(missing) == 1:
+            title = f"{title} — '{missing[0][0]}'"
+        else:
+            title = f"{title} ({len(missing)} cookies)"
+        details = "; ".join(
+            f"'{n}' (has: {', '.join(sorted(f)) or 'no flags'})"
+            for n, f in missing
         )
-        names = ", ".join(f"'{n}'" for n in missing)
+        if flag == "HttpOnly" and any(n == "csrftoken" for n, _ in missing):
+            # Django's CSRF cookie is readable by JavaScript by design
+            # (CSRF_COOKIE_HTTPONLY defaults to False so JS can read it
+            # for AJAX). The generic "set HttpOnly" fix is misleading
+            # for it — give the real Django fix instead.
+            fix = (
+                fix
+                + " Django note: 'csrftoken' is Django's CSRF cookie, "
+                "readable by JavaScript by design (CSRF_COOKIE_HTTPONLY "
+                "defaults to False so JavaScript can read it for AJAX "
+                "requests). To set it, add CSRF_COOKIE_HTTPONLY = True "
+                "in settings.py — note this can break JavaScript fetch "
+                "flows that read the token."
+            )
         findings.append(
             finding(
                 severity,
                 f"{title} ({len(missing)} of {len(parsed)} cookies)",
-                f"{why} Affected: {names}. "
-                f"Example header: {sample}",
+                f"{why} Affected: {details}.",
                 fix,
                 code,
             )

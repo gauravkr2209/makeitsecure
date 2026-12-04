@@ -155,6 +155,15 @@ def run_scan(raw_url):
     except requests.RequestException as exc:
         fetch_error = str(exc)
 
+    if response is None:
+        # The site was never fetched. Scoring it anyway would hand out a
+        # grade for a site never seen (a timeout once produced a "B" with
+        # findings whose evidence literally said no response was
+        # received). Fail loudly instead; the view shows this as an error.
+        raise ScanError(
+            f"Could not reach {url}: {fetch_error or 'unknown error'}"
+        )
+
     # Precision: agents test what the visitor actually lands on, not the
     # address typed in. A http:// URL that redirects to HTTPS must be
     # scored as an HTTPS site; a redirect to www. must be checked on www.

@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 import requests
 
 from .base import finding, header_context
+from .dns_agent import is_hosting_subdomain
 
 TIMEOUT = 10
 USER_AGENT = "MakeItSecure/0.1 (passive security audit)"
@@ -206,6 +207,40 @@ def run(ctx):
                 "Keep HSTS enabled. Consider adding includeSubDomains "
                 "and preload once you are sure HTTPS works everywhere.",
                 "ok-hsts",
+            )
+        )
+    elif response is None:
+        # No response was received, so HSTS could not be checked at all.
+        # Charging a Medium for a header we never saw would score a
+        # site for a check that did not run.
+        findings.append(
+            finding(
+                "Info",
+                "HSTS header could not be checked — no response received",
+                "No response was received, so the "
+                "Strict-Transport-Security header could not be read. "
+                "This is a scan issue, not a site flaw.",
+                "Make the site reachable over HTTP(S) and scan again.",
+                "hsts-unverifiable",
+            )
+        )
+    elif is_hosting_subdomain(host):
+        # Host-controlled header: the platform (e.g. Streamlit) sets the
+        # response headers, not the site owner. Visible, but not charged.
+        findings.append(
+            finding(
+                "Info",
+                "Missing Strict-Transport-Security (HSTS) header — "
+                "set by your host",
+                f"Response headers do not include "
+                f"Strict-Transport-Security. {header_context(response)} "
+                f"This header is set by the hosting platform ({host}), "
+                "not by the site's own code.",
+                "No action needed here — your hosting platform controls "
+                "this header. If you move to your own domain or server, "
+                "send `Strict-Transport-Security: max-age=31536000; "
+                "includeSubDomains` over HTTPS.",
+                "missing-hsts-host",
             )
         )
     else:

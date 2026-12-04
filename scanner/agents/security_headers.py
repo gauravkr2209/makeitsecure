@@ -2,9 +2,18 @@
 
 Reads the headers of the single GET the orchestrator already made.
 No extra requests.
+
+Host policy (v6): on a known app-hosting subdomain (see
+dns_agent.HOSTING_SUFFIXES — e.g. *.streamlit.app, *.vercel.app) the
+response headers are set by the platform, not by the site owner's code.
+Missing headers there are still shown, labelled "set by your host",
+but downgraded to Info (no points) — grading a Streamlit app F for
+headers its owner cannot change is exactly the kind of false detail
+that makes the scanner look fake.
 """
 
 from .base import finding, header_context
+from .dns_agent import is_hosting_subdomain
 
 # header name -> (missing severity, title, fix)
 #
@@ -81,6 +90,7 @@ def run(ctx):
     headers = {k.lower(): v for k, v in response.headers.items()}
     context = header_context(response)
     csp_value = headers.get("content-security-policy", "")
+    hosted = is_hosting_subdomain(ctx.get("host", ""))
     for name, severity, title, fix, code in CHECKS:
         value = headers.get(name)
         if value:
@@ -107,6 +117,24 @@ def run(ctx):
                     f"{csp_value[:200]}",
                     "No action needed. Keep frame-ancestors in the CSP.",
                     "ok-xfo-covered",
+                )
+            )
+            continue
+        if hosted:
+            # The hosting platform sets this header, not the site owner.
+            # Show it, labelled, but do not charge points for it.
+            findings.append(
+                finding(
+                    "Info",
+                    f"{title} — set by your host",
+                    f"Response headers do not include {name}. {context} "
+                    f"Final URL: {ctx.get('final_url', ctx['url'])} "
+                    f"This header is set by the hosting platform "
+                    f"({ctx.get('host', '')}), not by the site's own code.",
+                    "No action needed here — your hosting platform "
+                    "controls this header. If you move to your own "
+                    f"domain or server, {fix[0].lower() + fix[1:]}",
+                    f"{code}-host",
                 )
             )
             continue

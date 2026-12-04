@@ -71,10 +71,13 @@ def run(ctx):
                 if _looks_like_fallback(resp, home_response):
                     # The server answers 200 with its own main page for
                     # unknown paths — almost certainly a fallback, not the
-                    # file. Downgrade: do not cry Critical on a guess.
+                    # file. No evidence of exposure means no points: a
+                    # "could not confirm" guess must never cost a site 8
+                    # points (a Streamlit app once lost 16 points here
+                    # for two paths it could never expose).
                     findings.append(
                         finding(
-                            "Medium",
+                            "Info",
                             f"Could not confirm {path} exposure",
                             f"HEAD {url} returned HTTP 200, but the "
                             "response looks like the site's main page "

@@ -34,6 +34,7 @@ HOSTING_SUFFIXES = (
     "firebaseapp.com",
     "azurewebsites.net",
     "onrender.com",
+    "streamlit.app",
     "pythonanywhere.com",
     "repl.co",
     "glitch.me",
