@@ -89,6 +89,9 @@
   .btn:disabled { opacity: .65; cursor: wait; }
   .btn-secondary { background: transparent; color: var(--primary-cyan); box-shadow: none; border: 1px solid var(--primary-cyan-line); }
   .btn-secondary:hover { background: var(--primary-cyan-soft); filter: none; box-shadow: none; }
+  .btn-danger { background: transparent; color: #f87171; box-shadow: none; border: 1px solid rgba(248, 113, 113, .5); }
+  .btn-danger:hover { background: rgba(248, 113, 113, .12); filter: none; box-shadow: none; }
+  .btn-small { padding: 7px 12px; font-size: .82rem; border-radius: 8px; }
   input[type=url], input[type=text], input[type=password], input[type=email] { width: 100%; padding: 13px 14px; font-size: 1rem; border: 1px solid rgba(255, 255, 255, .14); border-radius: var(--radius); background: #10141f; color: var(--text-body); font-family: inherit; }
   input[type=url]:focus, input[type=text]:focus, input[type=password]:focus, input[type=email]:focus { outline: none; border-color: var(--primary-cyan); box-shadow: var(--glow-border); }
   .disclaimer { background: var(--amber-soft); border: 1px solid rgba(251, 191, 36, .35); border-radius: 12px; padding: 13px 16px; font-size: .92rem; color: #fde68a; }
@@ -120,7 +123,9 @@
   footer.site { text-align: center; color: var(--faint); font-size: .85rem; padding: 8px 20px 32px; }
   ul.clean { list-style: none; padding: 0; margin: 0; }
   ul.clean li { padding: 11px 0; border-bottom: 1px solid var(--line-soft); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
-  ul.clean li.scan-row { display: block; }
+  ul.clean li.scan-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .scan-row-text { min-width: 0; flex: 1; }
+  .scan-delete-form { flex: none; margin: 0; }
   .scan-row .scan-url { word-break: break-all; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .92rem; }
   .scan-row .scan-meta { color: var(--text-muted); font-size: .85rem; margin-top: 2px; }
   .scan-row .scan-meta strong { color: var(--text); }

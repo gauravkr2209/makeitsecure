@@ -18,7 +18,13 @@
   <h2 style="margin-top:0">Scan history</h2>
   <ul class="clean">
     {% for s in scans %}
-    <li class="scan-row"><a class="scan-url" href="{% url 'results' s.id %}">{{ s.url }}</a><div class="scan-meta"><strong>{{ s.score }}/100 ({{ s.grade }})</strong> &middot; {{ s.created_at|date:"d M Y, H:i" }}</div></li>
+    <li class="scan-row">
+      <div class="scan-row-text"><a class="scan-url" href="{% url 'results' s.id %}">{{ s.url }}</a><div class="scan-meta"><strong>{{ s.score }}/100 ({{ s.grade }})</strong> &middot; {{ s.created_at|date:"d M Y, H:i" }}</div></div>
+      <form method="post" action="{% url 'delete_scan' s.id %}" class="scan-delete-form" onsubmit="return confirm('Delete this scan? This cannot be undone.');">
+        {% csrf_token %}
+        <button class="btn btn-danger btn-small" type="submit">Delete</button>
+      </form>
+    </li>
     {% endfor %}
   </ul>
 </div>
