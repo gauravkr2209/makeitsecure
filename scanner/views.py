@@ -106,43 +106,14 @@ def results(request, scan_id):
 
 
 def report(request, scan_id):
-    """Download the scan report as Markdown."""
+    """Download the scan report as a PDF document."""
     scan = get_object_or_404(Scan, id=scan_id)
-    lines = [
-        f"# MakeItSecure — Security Audit Report",
-        "",
-        f"**URL:** {scan.url}",
-    ]
-    if scan.final_url and scan.final_url != scan.url:
-        lines.append(f"**Final URL (after redirects):** {scan.final_url}")
-    lines += [
-        f"**Score:** {scan.score}/100 (Grade {scan.grade})",
-        f"**Scanned:** {scan.created_at:%Y-%m-%d %H:%M %Z}",
-        f"**Explanations:** {'AI explanations' if scan.ai_explanations else 'built-in guidance'}",
-        "",
-        "> Passive checks only. Scan only sites you own or have permission to test.",
-        "",
-    ]
-    for sev in SEVERITY_ORDER:
-        findings = [f for f in scan.findings.all() if f.severity == sev]
-        if not findings:
-            continue
-        lines.append(f"## {sev} ({len(findings)})")
-        lines.append("")
-        for f in findings:
-            lines.append(f"### {f.title}")
-            lines.append("")
-            lines.append(f"**Evidence:** {f.evidence}")
-            lines.append("")
-            if f.explanation:
-                lines.append(f"**What this means:** {f.explanation}")
-                lines.append("")
-            lines.append(f"**How to fix:** {f.fix}")
-            lines.append("")
-    md = "\n".join(lines)
-    response = HttpResponse(md, content_type="text/markdown")
+    from .pdf_report import build_report_pdf
+
+    pdf_bytes = build_report_pdf(scan)
+    response = HttpResponse(pdf_bytes, content_type="application/pdf")
     response["Content-Disposition"] = (
-        f'attachment; filename="makeitsecure-report-{scan.id}.md"'
+        f'attachment; filename="makeitsecure-report-{scan.id}.pdf"'
     )
     return response
 
