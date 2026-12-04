@@ -1,0 +1,21 @@
+{% extends "scanner/base.html" %}
+{% block title %}Sign up — MakeItSecure{% endblock %}
+{% block content %}
+<div class="card auth-card">
+  <h1>Create your account</h1>
+  <p class="muted">Save every scan to your dashboard and come back to it later. Scanning itself stays free and login-free.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="field">{{ form.username.label_tag }}{{ form.username }}{{ form.username.errors }}{{ form.username.help_text }}</div>
+    <div class="field">{{ form.password1.label_tag }}{{ form.password1 }}{{ form.password1.errors }}{{ form.password1.help_text }}</div>
+    <div class="field">{{ form.password2.label_tag }}{{ form.password2 }}{{ form.password2.errors }}{{ form.password2.help_text }}</div>
+    <button class="btn" type="submit">Create account</button>
+  </form>
+  <div class="demo-box">
+    <p><strong>Just looking around?</strong> One click, no sign-up — the demo account comes with example scans.</p>
+    <form method="post" action="{% url 'demo_login' %}">{% csrf_token %}<button class="btn btn-secondary" type="submit">Try the demo account →</button></form>
+  </div>
+  <p class="muted" style="margin-top:16px">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+</div>
+{% endblock %}

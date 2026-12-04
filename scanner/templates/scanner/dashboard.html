@@ -1,0 +1,36 @@
+{% extends "scanner/base.html" %}
+{% block title %}My scans — MakeItSecure{% endblock %}
+{% block content %}
+<div class="card">
+  <h1 style="margin-top:0">My scans</h1>
+  <p class="muted">{% if user.username == "demo" %}You are in as the <strong>demo</strong> account — a shared account with example scans. Your own scans will show up here too while you are logged in as demo.{% else %}Signed in as <strong>{{ user.username }}</strong> — {{ scan_count }} scan{{ scan_count|pluralize }} saved.{% endif %}</p>
+  <form method="post" action="{% url 'start_scan' %}" id="scan-form">
+    {% csrf_token %}
+    <div class="scan-form">
+      <input type="text" inputmode="url" name="url" placeholder="https://example.com" required aria-label="Website URL">
+      <button class="btn" type="submit" id="scan-btn">Scan website</button>
+    </div>
+  </form>
+</div>
+{% if scans %}
+<div class="card">
+  <h2 style="margin-top:0">Scan history</h2>
+  <ul class="clean">
+    {% for s in scans %}
+    <li class="scan-row"><a class="scan-url" href="{% url 'results' s.id %}">{{ s.url }}</a><div class="scan-meta"><strong>{{ s.score }}/100 ({{ s.grade }})</strong> &middot; {{ s.created_at|date:"d M Y, H:i" }}</div></li>
+    {% endfor %}
+  </ul>
+</div>
+{% else %}
+<div class="card">
+  <p>No scans yet. Paste a URL above to run your first scan — it will be saved here.</p>
+</div>
+{% endif %}
+<script>
+  document.getElementById('scan-form').addEventListener('submit', function () {
+    var b = document.getElementById('scan-btn');
+    b.disabled = true;
+    b.textContent = 'Scanning…';
+  });
+</script>
+{% endblock %}

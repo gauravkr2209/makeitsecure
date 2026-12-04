@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="MakeItSecure — a passive multi-agent website security audit. Paste a URL, get flaws with plain-language fixes.">
+<meta name="description" content="MakeItSecure — a passive multi-agent website security audit. Paste a URL, get flaws with plain-language fixes. Scanning needs no login; accounts save your scan history.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MakeItSecure">
 <meta property="og:title" content="MakeItSecure — Website Vulnerability Scanner">
-<meta property="og:description" content="Paste a website link and get a security score with its flaws and fixes — six passive checks, no login.">
+<meta property="og:description" content="Paste a website link and get a security score with its flaws and fixes — six passive checks, optional login, one-click demo.">
 <meta property="og:url" content="https://makeitsecure.onrender.com/">
 <meta property="og:image" content="https://makeitsecure.onrender.com/static/scanner/og-banner.png">
 <meta property="og:image:width" content="1200">
@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="MakeItSecure — paste a link, get a security score with flaws and fixes.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="MakeItSecure — Website Vulnerability Scanner">
-<meta name="twitter:description" content="Paste a website link and get a security score with its flaws and fixes — six passive checks, no login.">
+<meta name="twitter:description" content="Paste a website link and get a security score with its flaws and fixes — six passive checks, optional login, one-click demo.">
 <meta name="twitter:image" content="https://makeitsecure.onrender.com/static/scanner/og-banner.png">
 <meta name="theme-color" content="#0e0b1d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%238b7cc7' d='M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z'/%3E%3Cpath fill='%230e0b1d' d='M10.6 15.6 8 13l1.4-1.4 1.2 1.2 3.9-3.9L16 10.3l-5.4 5.3z'/%3E%3C/svg%3E">
@@ -60,13 +60,32 @@
   .btn:disabled { opacity: .65; cursor: wait; }
   .btn-secondary { background: var(--slate); box-shadow: none; }
   .btn-secondary:hover { background: #46465f; filter: none; }
-  input[type=url], input[type=text] { width: 100%; padding: 13px 14px; font-size: 1rem; border: 1px solid #d0d5dd; border-radius: 10px; background: #fff; color: #1a1d21; }
-  input[type=url]:focus, input[type=text]:focus { outline: 2px solid var(--accent-light); outline-offset: 1px; border-color: var(--accent-light); }
+  input[type=url], input[type=text], input[type=password], input[type=email] { width: 100%; padding: 13px 14px; font-size: 1rem; border: 1px solid #d0d5dd; border-radius: 10px; background: #fff; color: #1a1d21; }
+  input[type=url]:focus, input[type=text]:focus, input[type=password]:focus, input[type=email]:focus { outline: 2px solid var(--accent-light); outline-offset: 1px; border-color: var(--accent-light); }
   .disclaimer { background: var(--amber-soft); border: 1px solid rgba(251, 191, 36, .35); border-radius: 12px; padding: 13px 16px; font-size: .92rem; color: #fde68a; }
   .error { background: var(--red-soft); border: 1px solid rgba(248, 113, 113, .4); border-radius: 12px; padding: 13px 16px; color: #fca5a5; margin-bottom: 16px; }
   .muted { color: var(--muted); font-size: .92rem; }
   .tag { font-size: .75rem; font-weight: 600; background: var(--primary); color: var(--pale); border: 1px solid var(--accent); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
   .tag-green { background: var(--green-soft); color: var(--green); border-color: rgba(52, 211, 153, .35); }
+  /* Header nav (v4 auth) */
+  .header-inner { justify-content: space-between; }
+  .nav { margin-left: auto; display: flex; gap: 16px; align-items: center; }
+  .nav a { color: var(--pale); text-decoration: none; font-weight: 600; font-size: .92rem; white-space: nowrap; }
+  .nav a:hover { color: #d3cbf2; }
+  .nav-user { color: var(--muted); font-size: .9rem; white-space: nowrap; }
+  .nav-form { margin: 0; }
+  .nav-link { background: none; border: 0; color: var(--pale); font: inherit; font-size: .92rem; font-weight: 600; cursor: pointer; padding: 0; }
+  .nav-link:hover { color: #d3cbf2; }
+  /* Auth pages (v4) */
+  .auth-card { max-width: 480px; margin: 0 auto; }
+  .auth-card h1 { margin-top: 0; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-weight: 600; margin-bottom: 5px; }
+  .field .helptext { display: block; color: var(--muted); font-size: .85rem; margin-top: 4px; }
+  .field ul.errorlist { color: #fca5a5; list-style: none; margin: 4px 0 0; padding: 0; font-size: .9rem; }
+  .notice { background: var(--green-soft); border: 1px solid rgba(52, 211, 153, .35); border-radius: 12px; padding: 13px 16px; color: #a7f3d0; margin-bottom: 16px; }
+  .demo-box { background: var(--surface-2); border: 1px dashed var(--accent-light); border-radius: 12px; padding: 14px 16px; margin-top: 18px; }
+  .demo-box p { margin: 0 0 10px; color: var(--ink-2); font-size: .93rem; }
   footer.site { text-align: center; color: var(--faint); font-size: .85rem; padding: 8px 20px 32px; }
   ul.clean { list-style: none; padding: 0; margin: 0; }
   ul.clean li { padding: 11px 0; border-bottom: 1px solid var(--line-soft); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
@@ -164,9 +183,20 @@
       <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path fill="#8b7cc7" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z"/><path fill="#0e0b1d" d="M10.6 15.6 8 13l1.4-1.4 1.2 1.2 3.9-3.9L16 10.3l-5.4 5.3z"/></svg>
       MakeItSecure <span class="tag">passive website security audit</span>
     </a>
+    <nav class="nav">
+      {% if user.is_authenticated %}
+        <a href="{% url 'dashboard' %}">My scans</a>
+        <span class="nav-user">Hi, {{ user.username }}</span>
+        <form method="post" action="{% url 'logout' %}" class="nav-form">{% csrf_token %}<button type="submit" class="nav-link">Log out</button></form>
+      {% else %}
+        <a href="{% url 'login' %}">Log in</a>
+        <a href="{% url 'signup' %}">Sign up</a>
+      {% endif %}
+    </nav>
   </div>
 </header>
 <main>
+  {% if messages %}{% for m in messages %}<div class="notice">{{ m }}</div>{% endfor %}{% endif %}
   {% block content %}{% endblock %}
 </main>
 <footer class="site">Passive checks only — scan only sites you own or have permission to test.</footer>

@@ -13,7 +13,13 @@
       <button class="btn" type="submit" id="scan-btn">Scan website</button>
     </div>
   </form>
-  <p class="scan-note">Takes about 10–20 seconds. No login, no install, nothing stored about you.</p>
+  <p class="scan-note">Takes about 10–20 seconds. No login needed to scan — sign up to keep your scan history.</p>
+  {% if not user.is_authenticated %}
+  <div class="demo-box" style="position:relative;z-index:1">
+    <p><strong>Just looking around?</strong> Try the demo account — one click, no sign-up, with example scans already in it.</p>
+    <form method="post" action="{% url 'demo_login' %}">{% csrf_token %}<button class="btn" type="submit">Try the demo account →</button></form>
+  </div>
+  {% endif %}
 </section>
 
 <div class="disclaimer"><strong>Passive checks only.</strong> MakeItSecure only reads public responses and public DNS records. It never probes, logs in, or attacks a site. Scan only sites you own or have permission to test.</div>
