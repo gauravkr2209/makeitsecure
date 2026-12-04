@@ -51,6 +51,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "scanner.middleware.SecurityHeadersMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -80,12 +81,55 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "makeitsecure.wsgi.application"
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-    }
-}
+# Auth (v4): our login page lives at /login/, not Django's default
+# /accounts/login/. Without this, @login_required would send anonymous
+# dashboard visitors to a URL that does not exist.
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "dashboard"
+LOGOUT_REDIRECT_URL = "home"
+
+# --- Own-site hardening (v4): make makeitsecure.onrender.com score 90+ ---
+# Render runs behind a proxy that terminates TLS; the forwarded-proto
+# header is how Django knows the request was HTTPS. Without it,
+# SECURE_SSL_REDIRECT would loop and request.is_secure() would be False.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# True only on Render (RENDER_EXTERNAL_HOSTNAME is set there by Render).
+# Locally this stays False so http://127.0.0.1:8000 keeps working and
+# login cookies are still sent over plain HTTP in dev.
+_ON_RENDER = bool(os.environ.get("RENDER_EXTERNAL_HOSTNAME"))
+SECURE_SSL_REDIRECT = _ON_RENDER
+SESSION_COOKIE_SECURE = _ON_RENDER
+CSRF_COOKIE_SECURE = _ON_RENDER
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+
+# HSTS + related headers. Django only sends HSTS over HTTPS, so setting
+# the seconds value unconditionally is safe for local HTTP dev.
+SECURE_HSTS_SECONDS = 31536000  # 1 year
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+SECURE_HSTS_PRELOAD = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+X_FRAME_OPTIONS = "DENY"
+
+# --- Database (v4): PostgreSQL in production, SQLite locally. ---
+# Render's free SQLite file is ephemeral — it is wiped on every deploy,
+# so users and scan history would vanish. Postgres persists. If
+# DATABASE_URL is set (Render / Neon / Supabase), use it via
+# dj-database-url; otherwise fall back to the local SQLite file.
+DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
+if os.environ.get("DATABASE_URL"):
+    try:
+        import dj_database_url
+
+        DATABASES["default"] = dj_database_url.config(
+            conn_max_age=600,
+            conn_health_checks=True,
+        )
+    except ImportError:
+        pass  # dj-database-url not installed; keep the SQLite fallback.
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
