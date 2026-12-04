@@ -7,3 +7,4 @@ whitenoise>=6.0
 gunicorn>=22.0
 dj-database-url>=2.0
 psycopg[binary]>=3.0
+reportlab>=4.0
