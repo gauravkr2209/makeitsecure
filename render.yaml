@@ -1,6 +1,16 @@
 # Render blueprint for MakeItSecure (free tier).
 # Deploy from the Render dashboard with "New + > Blueprint" using this repo,
 # or "New + > Web Service" and point it at this repo with the same commands.
+#
+# DATABASE (v4): this blueprint does NOT create a Render Postgres service.
+# Render's free Postgres expires after 90 days, and a second free service
+# would eat the 750 free hours/month budget (the web service already uses
+# ~720h kept awake). Instead, use a free external Postgres that does not
+# expire on the free tier — Neon (neon.tech) or Supabase (supabase.com)
+# — and paste its connection string as DATABASE_URL in the Render
+# dashboard (Environment tab). Without DATABASE_URL the app still runs
+# on its local SQLite file, but users and scan history are lost on
+# every redeploy.
 services:
   - type: web
     name: makeitsecure
@@ -14,6 +24,8 @@ services:
         value: "False"
       - key: DJANGO_SECRET_KEY
         generateValue: true
-      # GEMINI_API_KEY and NEBIUS_API_KEY are intentionally NOT in this file.
-      # Add them in the Render dashboard (Environment tab) after deploy.
-      # The app works without them on built-in template explanations.
+      # DATABASE_URL, GEMINI_API_KEY, NEBIUS_API_KEY and DEMO_PASSWORD are
+      # intentionally NOT in this file. Add them in the Render dashboard
+      # (Environment tab) after deploy. The app works without them on
+      # SQLite + built-in template explanations; set DATABASE_URL and
+      # DEMO_PASSWORD for accounts + demo login to persist properly.
