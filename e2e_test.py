@@ -1,5 +1,6 @@
 """End-to-end test of the Django views: POST a scan, follow to results,
-download the Markdown report. Run: .venv/bin/python e2e_test.py"""
+download the PDF report. Run: .venv/bin/python e2e_test.py
+Note: needs network access to the target site (the scanner fetches it)."""
 import os
 import sys
 
@@ -39,13 +40,14 @@ assert resp.status_code == 200
 assert b"/100" in resp.content
 assert b"Missing Content-Security-Policy" in resp.content
 
-# 4. Markdown report download
+# 4. PDF report download (v6: no more Markdown report)
 resp = client.get(f"/report/{scan_id}/")
 print(f"GET /report/{scan_id}/ ->", resp.status_code,
       resp.get("Content-Type"), resp.get("Content-Disposition"))
 assert resp.status_code == 200
-assert b"# MakeItSecure" in resp.content
-assert b"Missing Content-Security-Policy" in resp.content
+assert resp.get("Content-Type") == "application/pdf"
+assert resp.get("Content-Disposition", "").endswith('.pdf"')
+assert resp.content.startswith(b"%PDF")
 
 # 5. DB state
 scan = Scan.objects.get(id=scan_id)

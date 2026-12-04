@@ -17,7 +17,7 @@ every flaw in plain language, with fix steps and a downloadable report.
   explanation and concrete fix steps
 - **Per-agent summary** on the results page — the six agents with their
   issue counts, so it is clear which check produced what
-- **Scan history** saved in the database; **Markdown report download**
+- **Scan history** saved in the database; **PDF report download**
 - **Accounts + one-click demo login (v4)** — sign up / log in with
   Django built-in auth (passwords hashed with PBKDF2, never stored
   plain), a **My scans** dashboard per user, and a demo account with
