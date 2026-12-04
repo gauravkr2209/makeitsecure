@@ -1,5 +1,12 @@
+from django.contrib import messages
+from django.contrib.auth import login, logout
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.models import User
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.crypto import get_random_string
+from django.views.decorators.http import require_POST
 
 from .agents.orchestrator import ScanError, run_scan
 from .models import Finding, Scan
@@ -39,6 +46,7 @@ def start_scan(request):
             },
         )
     scan = Scan.objects.create(
+        user=request.user if request.user.is_authenticated else None,
         url=report["url"],
         final_url=report["final_url"],
         score=report["score"],
@@ -137,3 +145,87 @@ def report(request, scan_id):
         f'attachment; filename="makeitsecure-report-{scan.id}.md"'
     )
     return response
+
+
+# --- Auth (v4): Django built-in auth only. No custom password handling;
+# Django hashes passwords with PBKDF2 and never stores them in plain text.
+
+
+def signup(request):
+    """Create an account, then log in and go to the dashboard."""
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+    if request.method == "POST":
+        form = UserCreationForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            messages.success(request, "Account created — welcome to MakeItSecure.")
+            return redirect("dashboard")
+    else:
+        form = UserCreationForm()
+    return render(request, "scanner/signup.html", {"form": form})
+
+
+def login_view(request):
+    """Log in with username + password."""
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+    if request.method == "POST":
+        form = AuthenticationForm(request, data=request.POST)
+        if form.is_valid():
+            login(request, form.get_user())
+            return redirect(request.GET.get("next") or "dashboard")
+    else:
+        form = AuthenticationForm(request)
+    return render(request, "scanner/login.html", {"form": form})
+
+
+@require_POST
+def logout_view(request):
+    """Log out (POST only, so a stray link or image cannot log you out)."""
+    logout(request)
+    return redirect("home")
+
+
+@require_POST
+def demo_login(request):
+    """One-click demo login: log in as the shared demo account instantly.
+
+    No credentials are typed or shown. The demo user is created on first
+    use with a random password (direct login as demo needs DEMO_PASSWORD;
+    see the seed_demo_user command). The demo account is for trying the
+    dashboard — it shares one inbox of example scans, so do not store
+    anything private in it.
+    """
+    user, created = User.objects.get_or_create(
+        username="demo",
+        defaults={"email": "demo@makeitsecure.demo", "first_name": "Demo"},
+    )
+    if created:
+        user.set_password(get_random_string(16))
+        user.save()
+    # Authenticate the demo user for this session without a password
+    # check: the button itself is the credential, and the account holds
+    # only public example scans. Real accounts always go through
+    # AuthenticationForm above.
+    user.backend = "django.contrib.auth.backends.ModelBackend"
+    login(request, user)
+    if not user.scans.exists():
+        messages.info(
+            request,
+            "You are in as demo. No example scans yet — run "
+            "seed_demo_user once on the server, or scan a site below.",
+        )
+    return redirect("dashboard")
+
+
+@login_required
+def dashboard(request):
+    """My scans: the logged-in user's own scan history."""
+    scans = request.user.scans.all()[:20]
+    return render(
+        request,
+        "scanner/dashboard.html",
+        {"scans": scans, "scan_count": request.user.scans.count()},
+    )

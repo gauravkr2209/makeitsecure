@@ -1,9 +1,19 @@
+from django.conf import settings
 from django.db import models
 
 
 class Scan(models.Model):
     """One passive security audit of a URL."""
 
+    # v4: who ran it. Nullable so anonymous scans keep working with no
+    # login required. SET_NULL so deleting a user keeps their scans.
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="scans",
+    )
     url = models.URLField(max_length=500)
     final_url = models.URLField(max_length=500, blank=True, default="")
     score = models.IntegerField()
