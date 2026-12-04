@@ -61,6 +61,10 @@
     --red: #f87171; --red-soft: rgba(248, 113, 113, .12);
   }
   * { box-sizing: border-box; }
+  /* Safety net: no page-level side-scroll on any viewport. `clip`
+     (unlike `hidden`) does not create a scroll container, so the
+     sticky header keeps working. */
+  html, body { overflow-x: clip; }
   html { -webkit-text-size-adjust: 100%; }
   body {
     font-family: "Sora", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -74,7 +78,7 @@
   p { max-width: 72ch; }
   header.site { background: rgba(8, 10, 18, .85); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line-soft); position: sticky; top: 0; z-index: 10; }
   .header-inner { max-width: 1280px; margin: 0 auto; padding: 15px 1.5rem; display: flex; align-items: center; gap: 10px; }
-  .logo { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-weight: 800; font-size: 1.22rem; letter-spacing: -.02em; }
+  .logo { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-weight: 800; font-size: 1.22rem; letter-spacing: -.02em; padding: 8px 0; }
   .logo svg { flex: none; }
   .logo span.tag { color: var(--text-muted); font-weight: 500; font-size: .85rem; margin-left: 2px; }
   main { max-width: 1280px; margin: 0 auto; padding: 1.5rem 1.5rem 72px; }
@@ -96,11 +100,11 @@
   /* Header nav (v4 auth) */
   .header-inner { justify-content: space-between; }
   .nav { margin-left: auto; display: flex; gap: 16px; align-items: center; }
-  .nav a { color: var(--text-body); text-decoration: none; font-weight: 600; font-size: .92rem; white-space: nowrap; }
+  .nav a { color: var(--text-body); text-decoration: none; font-weight: 600; font-size: .92rem; white-space: nowrap; padding: 10px 4px; }
   .nav a:hover { color: var(--primary-cyan); }
   .nav-user { color: var(--text-muted); font-size: .9rem; white-space: nowrap; }
   .nav-form { margin: 0; }
-  .nav-link { background: none; border: 0; color: var(--text-body); font: inherit; font-size: .92rem; font-weight: 600; cursor: pointer; padding: 0; }
+  .nav-link { background: none; border: 0; color: var(--text-body); font: inherit; font-size: .92rem; font-weight: 600; cursor: pointer; padding: 10px 4px; }
   .nav-link:hover { color: var(--primary-cyan); }
   /* Auth pages (v4) */
   .auth-card { max-width: 480px; margin: 0 auto; }
@@ -108,6 +112,7 @@
   .field { margin-bottom: 14px; }
   .field label { display: block; font-weight: 600; margin-bottom: 5px; color: var(--text); }
   .field .helptext { display: block; color: var(--text-muted); font-size: .85rem; margin-top: 4px; }
+  .field .helptext ul { margin: 4px 0 0; padding-left: 18px; }
   .field ul.errorlist { color: #fca5a5; list-style: none; margin: 4px 0 0; padding: 0; font-size: .9rem; }
   .notice { background: var(--green-soft); border: 1px solid rgba(0, 255, 157, .35); border-radius: 12px; padding: 13px 16px; color: #a7f3d0; margin-bottom: 16px; }
   .demo-box { background: var(--surface-2); border: 1px dashed var(--primary-cyan-line); border-radius: 12px; padding: 14px 16px; margin-top: 18px; }
@@ -203,6 +208,7 @@
   .mock-pills .sev { font-size: .74rem; padding: 3px 9px; }
   .mock-finding { display: flex; gap: 9px; align-items: flex-start; margin-top: 12px; background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 12px; font-size: .84rem; line-height: 1.45; color: var(--text-body); }
   .mock-finding .sev { flex: none; margin-top: 1px; }
+  .mock-finding > span:last-child { min-width: 0; overflow-wrap: break-word; }
   .mock-caption { margin: 12px 2px 0; text-align: center; font-size: .8rem; color: #9db4cc; position: relative; z-index: 1; }
   /* How it works */
   .section-sub { color: var(--text-muted); font-size: .95rem; margin: -8px 0 14px; }
@@ -223,6 +229,7 @@
   .sample-row { display: flex; gap: 10px; align-items: flex-start; border-top: 1px solid var(--line-soft); padding: 12px 0 0; margin-top: 12px; }
   .sample-row + .sample-row { margin-top: 12px; }
   .sample-row .sev { flex: none; margin-top: 1px; }
+  .sample-row > div { min-width: 0; overflow-wrap: break-word; }
   .sample-row .sr-title { font-weight: 650; color: #fff; font-size: .94rem; }
   .sample-row .sr-text { color: var(--text-muted); font-size: .88rem; margin-top: 2px; }
   .sample-row .sr-text b { color: var(--text-body); font-weight: 600; }
@@ -241,7 +248,7 @@
   .msg-bot { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--line); color: var(--text-body); border-bottom-left-radius: 4px; }
   .msg-user { align-self: flex-end; background: var(--primary-cyan); color: #080a12; border-bottom-right-radius: 4px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
-  .chip { background: var(--surface-2); color: var(--text-body); border: 1px solid var(--primary-cyan-line); border-radius: 999px; padding: 7px 13px; font-size: .86rem; font-weight: 600; font-family: inherit; cursor: pointer; }
+  .chip { background: var(--surface-2); color: var(--text-body); border: 1px solid var(--primary-cyan-line); border-radius: 999px; min-height: 44px; padding: 10px 16px; font-size: .86rem; font-weight: 600; font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; }
   .chip:hover { background: var(--primary-cyan-soft); color: #fff; }
   .advisor-form { display: flex; gap: 8px; }
   .advisor-form input { flex: 1; min-width: 0; }
@@ -282,17 +289,17 @@
   .chat-fab { position: fixed; right: 20px; bottom: 20px; z-index: 50; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--primary-cyan); color: #080a12; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 18px rgba(0, 196, 250, .55), 0 8px 24px rgba(0, 0, 0, .45); transition: transform .15s ease, box-shadow .15s ease; }
   .chat-fab:hover { transform: scale(1.06); box-shadow: 0 0 26px rgba(0, 196, 250, .7), 0 8px 24px rgba(0, 0, 0, .45); }
   .chat-fab svg { width: 26px; height: 26px; }
-  .chat-panel { position: fixed; right: 20px; bottom: 88px; z-index: 50; width: 360px; max-width: calc(100vw - 40px); max-height: 70vh; display: flex; flex-direction: column; background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--primary-cyan-line); border-radius: var(--radius-card); box-shadow: var(--shadow), 0 0 25px rgba(0, 196, 250, .25); overflow: hidden; }
+  .chat-panel { position: fixed; right: 20px; bottom: 88px; z-index: 50; width: 360px; max-width: calc(100vw - 40px); max-height: 70vh; max-height: 70dvh; display: flex; flex-direction: column; background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--primary-cyan-line); border-radius: var(--radius-card); box-shadow: var(--shadow), 0 0 25px rgba(0, 196, 250, .25); overflow: hidden; }
   .chat-panel[hidden] { display: none; }
   .chat-panel-head { display: flex; align-items: center; gap: 8px; padding: 13px 14px; border-bottom: 1px solid var(--line); }
   .chat-panel-head h2 { margin: 0; font-size: 1rem; flex: 1; }
-  .chat-close { background: none; border: 0; color: var(--text-muted); font-size: 1.3rem; line-height: 1; cursor: pointer; padding: 2px 6px; }
+  .chat-close { background: none; border: 0; color: var(--text-muted); font-size: 1.3rem; line-height: 1; cursor: pointer; min-width: 44px; min-height: 44px; padding: 0; }
   .chat-close:hover { color: #fff; }
   .chat-panel .chat-log { margin: 0; padding: 14px; flex: 1; overflow-y: auto; max-height: none; }
   .chat-panel .chips { padding: 0 14px 10px; margin: 0; }
   .chat-panel-form { display: flex; gap: 8px; padding: 0 14px 12px; }
   .chat-panel-form input { flex: 1; min-width: 0; }
-  .chat-panel-form .btn { flex: none; padding: 11px 18px; }
+  .chat-panel-form .btn { flex: none; padding: 12px 18px; }
   .chat-source { padding: 0 14px 12px; color: var(--faint); font-size: .78rem; margin: 0; }
   @media (max-width: 768px) {
     .hero { padding: 26px 20px 22px; border-radius: 18px; }
@@ -325,6 +332,31 @@
     .msg { max-width: 100%; }
     .chat-panel { right: 12px; bottom: 84px; max-width: calc(100vw - 24px); }
     .chat-fab { right: 12px; bottom: 12px; }
+    /* Small-screen header: tighter nav so logo + links always fit. */
+    .nav { gap: 12px; }
+    /* Full-width buttons in stacked contexts — no half-width buttons. */
+    .demo-box .btn { width: 100%; text-align: center; }
+    .auth-card .btn[type="submit"] { width: 100%; }
+  }
+  /* ≤560px: the "Hi, username" greeting is what pushes the sticky
+     header past the viewport for signed-in users (logo ~165px +
+     My scans + greeting + Log out ≈ 215px > 380px at 428px). Hide it;
+     the username is still shown on the dashboard. */
+  @media (max-width: 560px) {
+    .nav-user { display: none; }
+  }
+  /* ≤480px (iPhone 14 Plus is 428px): roomier content gutters and a
+     smaller score ring so the results header never feels cramped. */
+  @media (max-width: 480px) {
+    .header-inner { padding: 12px 16px; }
+    .logo { font-size: 1.05rem; }
+    .nav { gap: 8px; }
+    main { padding: 1rem 16px 72px; }
+    .hero { padding: 22px 16px; }
+    .card { padding: 16px; }
+    .score-row { gap: 14px; }
+    .ring-wrap { width: 100px; height: 100px; }
+    .ring-wrap-sm { width: 84px; height: 84px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .hero, .hero-badge { animation: none; }
